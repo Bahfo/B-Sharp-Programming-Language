@@ -93,10 +93,6 @@ class Parser:
         self.token_index = -1
         self.current_token = None
         self.depth = 0
-        # Tracks `{...}` block nesting (every body parsed via block()).
-        # Container declarations are only legal when this is 0 (top level
-        # or directly inside a container body, which is parsed without
-        # going through block()).
         self._block_depth = 0
         self.forward()
 

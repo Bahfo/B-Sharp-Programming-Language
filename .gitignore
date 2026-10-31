@@ -10,3 +10,4 @@ Plugins/vscode/bsharp-language-support/package.json
 Tests/
 /venv
 venv/
+.ds/
