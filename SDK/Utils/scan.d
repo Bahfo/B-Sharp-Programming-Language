@@ -1,4 +1,4 @@
-// (C) COPYRIGHT 2026 EXcellent TechStacks - All Rights Reserved.
+// (C) COPYRIGHT 2026 Gizmo Microsystems - All Rights Reserved.
 // The B-Sharp Programming Language Written by B# Authors.
 // Use of this source code is governed by GPLv3 License. 
 

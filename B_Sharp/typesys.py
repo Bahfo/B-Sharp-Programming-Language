@@ -1,4 +1,4 @@
-# (C) COPYRIGHT 2026 EXcellent TechStacks - All Rights Reserved.
+# (C) COPYRIGHT 2026 Gizmo Microsystems - All Rights Reserved.
 # The source code of B_Sharp Programming Language.
 # The code is guarded and licensed under the GPLv3 License.
 # ----------------------------------------------------------------
@@ -130,6 +130,17 @@ def wrap_signed(value, bits):
     if value >= 1 << (bits - 1):
         value -= mod
     return value
+
+
+def fits_signed(value, bits):
+    """True when a Python int fits the signed `bits`-wide range.
+
+    Used by the checked-arithmetic rules: an integer result that leaves the
+    range of its (promoted) type is an overflow, not a wrap.
+    """
+    value = int(value)
+    limit = 1 << (bits - 1)
+    return -limit <= value <= limit - 1
 
 
 def to_f32(value):

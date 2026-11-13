@@ -24,6 +24,110 @@ class BuiltinFunction:
     def true_(self):
         return True
 
+    # -- operator protocol -----------------------------------------
+    # `BuiltinFunction` deliberately does not subclass `Value`, but it
+    # takes part in the same operator protocol by duck typing: without
+    # it every operator applied to a builtin leaked a host
+    # `AttributeError` (LEAK-3).
+
+    def _comparison_domain(self):
+        return "callable"
+
+    def _op_error(self, op):
+        return None, RunTimeError(
+            self.pos_start,
+            self.pos_end,
+            "RUN099",
+            {"type_name": "builtinfunction", "op": op},
+        )
+
+    def _domain_mismatch(self, other):
+        if comparison_domain(other) == "callable":
+            return None
+        return ComparisonError(
+            self.pos_start,
+            self.pos_end,
+            "CMP004",
+            {
+                "left_type": "BuiltinFunction",
+                "right_type": type_spelling(other),
+            },
+        )
+
+    def _ordering_unsupported(self, other):
+        return ComparisonError(
+            self.pos_start,
+            self.pos_end,
+            "CMP005",
+            {"left_type": "BuiltinFunction"},
+        )
+
+    def addition(self, other):
+        return self._op_error("addition")
+
+    def subtraction(self, other):
+        return self._op_error("subtraction")
+
+    def multiplication(self, other):
+        return self._op_error("multiplication")
+
+    def division(self, other):
+        return self._op_error("division")
+
+    def integer_division(self, other):
+        return self._op_error("division")
+
+    def power(self, other):
+        return self._op_error("power")
+
+    def modulo_division(self, other):
+        return self._op_error("modulo")
+
+    def and_(self, other):
+        return self._op_error("and")
+
+    def or_(self, other):
+        return self._op_error("or")
+
+    def not_(self):
+        return Boolean(not self.true_()), None
+
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self is other), None
+
+    def not_equal(self, other):
+        result, error = self.is_equal(other)
+        if error:
+            return None, error
+        return Boolean(not result.value), None
+
+    def less_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
+
+    def greater_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
+
+    def less_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
+
+    def greater_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
+
     def execute(self, args, interpreter, call_pos_start=None, call_pos_end=None):
         from types import SimpleNamespace
         from B_Sharp.ASTNodes.interpreter import RunTimeResult

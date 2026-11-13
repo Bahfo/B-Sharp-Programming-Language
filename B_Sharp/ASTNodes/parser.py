@@ -1,4 +1,4 @@
-# (C) COPYRIGHT 2026 EXcellent TechStacks - All Rights Reserved.
+# (C) COPYRIGHT 2026 Gizmo Microsystems - All Rights Reserved.
 # The source code of B_Sharp Programming Language.
 # The code is guarded and licensed under the GPLv3 License.
 # ----------------------------------------------------------------
@@ -307,6 +307,17 @@ class Parser:
             ):
                 res.register_forward()
                 self.forward()
+            else:
+                # The block is never closed: an unterminated '[#ifver]'
+                # block is a syntax error, not a silently accepted
+                # construct.
+                return res.failure(
+                    B_SharpSyntaxError(
+                        pos_start,
+                        self.current_token.pos_end,
+                        "SYN093",
+                    )
+                )
 
             return res.success(body)
         else:
@@ -319,7 +330,7 @@ class Parser:
                         B_SharpSyntaxError(
                             pos_start,
                             self.current_token.pos_end,
-                            "SYN034",
+                            "SYN093",
                         )
                     )
                 res.register_forward()

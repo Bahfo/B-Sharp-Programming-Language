@@ -1,6 +1,6 @@
 # B-Sharp Project License
 
-Copyright (C) 2026 EXcellent TechStacks. All Rights Reserved.
+Copyright (C) 2026 Gizmo Microsystems. All Rights Reserved.
 
 This project uses two licenses:
 

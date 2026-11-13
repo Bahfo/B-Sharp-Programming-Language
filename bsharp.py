@@ -53,21 +53,27 @@ def run_file(file_path, measure_time=False):
     Validates and interprets a .bsharp file.
     """
     if not file_path.endswith(".bsharp"):
-        print("Error: Invalid file extension. B_Sharp runner supports '.bsharp' files.")
+        print(
+            "Error: Invalid file extension. B_Sharp runner supports '.bsharp' files.",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     if not os.path.exists(file_path):
-        print(f"Error: File '{file_path}' does not exist.")
+        print(f"Error: File '{file_path}' does not exist.", file=sys.stderr)
         sys.exit(1)
 
     try:
         with open(file_path, "r", encoding="utf-8-sig") as f:
             source_text = f.read()
     except UnicodeDecodeError:
-        print(f"Error reading file '{file_path}': not valid UTF-8 text.")
+        print(
+            f"Error reading file '{file_path}': not valid UTF-8 text.",
+            file=sys.stderr,
+        )
         sys.exit(2)
     except Exception as e:
-        print(f"Error reading file '{file_path}': {e}")
+        print(f"Error reading file '{file_path}': {e}", file=sys.stderr)
         sys.exit(1)
 
     value, error, elapsed_time = run_source(
@@ -75,7 +81,9 @@ def run_file(file_path, measure_time=False):
     )
 
     if error:
-        print(error)
+        # Diagnostics belong on stderr so that program output stays
+        # separable from failure reports (CLI-1).
+        print(error, file=sys.stderr)
         sys.exit(2 if getattr(error, "phase", "runtime") == "frontend" else 1)
     elif value is not None and repr(value) != "none":
         print(render_value(value, get_config(file_path)))
@@ -105,7 +113,7 @@ def run_repl():
             value, error, _ = run_source("<stdin>", line, global_context)
 
             if error:
-                print(error)
+                print(error, file=sys.stderr)
             elif value is not None and repr(value) != "none":
                 print(render_value(value, get_config("<stdin>")))
 
@@ -141,7 +149,7 @@ def main():
                 print("\nExecution interrupted by user.", file=sys.stderr)
                 sys.exit(130)
         else:
-            print("Error: No file specified.")
+            print("Error: No file specified.", file=sys.stderr)
             sys.exit(1)
 
 

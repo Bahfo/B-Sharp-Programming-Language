@@ -1,4 +1,4 @@
-# (C) COPYRIGHT 2026 EXcellent TechStacks - All Rights Reserved.
+# (C) COPYRIGHT 2026 Gizmo Microsystems - All Rights Reserved.
 # The source code of B_Sharp Programming Language.
 # The code is guarded and licensed under the GPLv3 License.
 # ----------------------------------------------------------------
@@ -77,22 +77,40 @@ class Value:
         return self._op_error("power")
 
     def is_equal(self, other):
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self is other), None
 
     def not_equal(self, other):
-        return Boolean(True), None
+        result, error = self.is_equal(other)
+        if error:
+            return None, error
+        return Boolean(not result.value), None
 
     def less_than(self, other):
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
 
     def greater_than(self, other):
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
 
     def less_than_equal(self, other):
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
 
     def greater_than_equal(self, other):
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return None, self._ordering_unsupported(other)
 
     def and_(self, other):
         return self._op_error("and")
@@ -101,13 +119,65 @@ class Value:
         return self._op_error("or")
 
     def not_(self):
-        return self._op_error("not")
+        # `not` accepts exactly the values `if` accepts: it is the
+        # negation of the value's truthiness.
+        return Boolean(not self.true_()), None
 
     def modulo_division(self, other):
         return self._op_error("modulo")
 
     def true_(self):
         return False
+
+    # -- comparison domains -----------------------------------------
+    # Every runtime value belongs to exactly one comparison domain
+    # (numeric, text, char, empty, list, tuple, struct, callable,
+    # error).  Comparing values from two different domains is a type
+    # error (CMP004); ordering is only defined for numeric, text and
+    # char values (CMP005 everywhere else).
+
+    def _comparison_domain(self):
+        return "value"
+
+    def _domain_mismatch(self, other):
+        """ComparisonError when `other` is outside this value's domain."""
+        if comparison_domain(other) == self._comparison_domain():
+            return None
+        return ComparisonError(
+            self.pos_start,
+            self.pos_end,
+            "CMP004",
+            {
+                "left_type": type_spelling(self),
+                "right_type": type_spelling(other),
+            },
+        )
+
+    def _ordering_unsupported(self, other):
+        """ComparisonError for an ordering operator this type cannot use."""
+        return ComparisonError(
+            self.pos_start,
+            self.pos_end,
+            "CMP005",
+            {"left_type": type_spelling(self)},
+        )
+
+
+# Generic identity domain: used by values that do not opt into a
+# specific comparison family (containers, struct definitions, ...).
+COMPARISON_DOMAIN_VALUE = "value"
+
+
+def comparison_domain(value):
+    """The comparison domain a runtime value belongs to.
+
+    Duck-typed on purpose: `BuiltinFunction` does not subclass `Value`
+    but takes part in the callable domain through the same protocol.
+    """
+    getter = getattr(value, "_comparison_domain", None)
+    if getter is None:
+        return COMPARISON_DOMAIN_VALUE
+    return getter()
 
 
 def _compare_numeric(left, right):
@@ -239,12 +309,16 @@ class NumericValue(Value):
         """
         Boxes a raw Python result into the promoted result type.
 
-        Integers wrap; floats round to binary32 for Float; a newly
-        infinite float result is a math error (MTH001) unless an input
-        was already infinite.
+        Integer results are checked, not wrapped: a result outside the
+        signed range of the target type is an overflow (MTH001).  Floats
+        round to binary32 for Float; a newly infinite float result is a
+        math error (MTH001) unless an input was already infinite.
         """
         if _typesys.TYPES[target].kind == _typesys.INT:
-            result = _typesys.wrap_signed(raw, _typesys.TYPES[target].bits)
+            bits = _typesys.TYPES[target].bits
+            if not _typesys.fits_signed(raw, bits):
+                return None, BSharpMathError(self.pos_start, self.pos_end)
+            result = _typesys.wrap_signed(raw, bits)
             return NUMERIC_CLASSES[target](result), None
         try:
             result = float(raw)
@@ -358,7 +432,8 @@ class NumericValue(Value):
         quotient = abs(a) // abs(b)
         if (a < 0) != (b < 0):
             quotient = -quotient
-        # MIN / -1 wraps back to MIN, like LLVM/tested x86 behavior.
+        # MIN / -1 does not fit the signed range: `_finish` reports it
+        # as an overflow (MTH001) instead of wrapping back to MIN.
         return self._finish(target, quotient)
 
     def modulo_division(self, other):
@@ -414,8 +489,21 @@ class NumericValue(Value):
                         self.pos_end,
                     )
                 return self._finish("Double", raw)
-            # Exact modular power: O(log exp), then wrap to the width.
-            return self._finish(target, pow(base, exponent, 1 << bits))
+            # Exact power with an overflow guard: a result that does not
+            # fit the promoted width is an overflow (MTH001), not a wrap.
+            if exponent == 0:
+                return self._finish(target, 1)
+            if base == 0:
+                return self._finish(target, 0)
+            if base == 1:
+                return self._finish(target, 1)
+            if base == -1:
+                return self._finish(target, -1 if exponent % 2 else 1)
+            if exponent >= bits:
+                # |base| >= 2 here, so |base ** exponent| >= 2 ** bits,
+                # which is outside the signed range of every width.
+                return None, BSharpMathError(self.pos_start, self.pos_end)
+            return self._finish(target, pow(base, exponent))
         try:
             raw = float(self.value) ** float(power_factor.value)
         except ZeroDivisionError:
@@ -448,35 +536,43 @@ class NumericValue(Value):
             inputs_have_inf=self._payload_is_inf() or power_factor._payload_is_inf(),
         )
 
-    def is_equal(self, other):
-        if isinstance(other, (NumericValue, Boolean)):
-            # Exact comparison shared with ordering: mixed int/float pairs
-            # compare via Fraction so a 64-bit Long never loses precision
-            # against a Double (== and < agree with each other).
-            order = _compare_numeric(self, other)
-            if order is None:
-                return Boolean(False), None
-            return Boolean(order == 0), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "numeric"
 
-    def not_equal(self, other):
-        if isinstance(other, (NumericValue, Boolean)):
-            order = _compare_numeric(self, other)
-            if order is None:
-                return Boolean(True), None
-            return Boolean(order != 0), None
-        return Boolean(True), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        # Exact comparison shared with ordering: mixed int/float pairs
+        # compare via Fraction so a 64-bit Long never loses precision
+        # against a Double (== and < agree with each other).
+        order = _compare_numeric(self, other)
+        if order is None:
+            return Boolean(False), None
+        return Boolean(order == 0), None
 
     def less_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a < b)
 
     def greater_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a > b)
 
     def less_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a <= b)
 
     def greater_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a >= b)
 
     def true_(self):
@@ -573,30 +669,40 @@ class Boolean(Value):
         self.set_pos()
         self.set_context()
 
-    def is_equal(self, other):
-        if isinstance(other, (NumericValue, Boolean)):
-            other_num = self._to_number(other)
-            my_num = Long(1 if self.value else 0)
-            return my_num.is_equal(other_num)
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "numeric"
 
-    def not_equal(self, other):
-        if isinstance(other, (NumericValue, Boolean)):
-            other_num = self._to_number(other)
-            my_num = Long(1 if self.value else 0)
-            return my_num.not_equal(other_num)
-        return Boolean(True), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        order = _compare_numeric(self, other)
+        if order is None:
+            return Boolean(False), None
+        return Boolean(order == 0), None
 
     def less_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a < b)
 
     def greater_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a > b)
 
     def less_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a <= b)
 
     def greater_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a >= b)
 
     def and_(self, other):
@@ -696,35 +802,38 @@ class String(Value):
     def _reversed_multiplication(self, other):
         return self.multiplication(other)
 
-    def is_equal(self, other):
-        if isinstance(other, String):
-            return Boolean(self.value == other.value), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "text"
 
-    def not_equal(self, other):
-        if isinstance(other, String):
-            return Boolean(self.value != other.value), None
-        return Boolean(True), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value == other.value), None
 
     def less_than(self, other):
-        if isinstance(other, String):
-            return Boolean(self.value < other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value < other.value), None
 
     def greater_than(self, other):
-        if isinstance(other, String):
-            return Boolean(self.value > other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value > other.value), None
 
     def less_than_equal(self, other):
-        if isinstance(other, String):
-            return Boolean(self.value <= other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value <= other.value), None
 
     def greater_than_equal(self, other):
-        if isinstance(other, String):
-            return Boolean(self.value >= other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value >= other.value), None
 
     def true_(self):
         return len(self.value) > 0
@@ -779,35 +888,38 @@ class Char(Value):
                 return None, BSharpMathError(self.pos_start, self.pos_end)
         return self._op_error("addition")
 
-    def is_equal(self, other):
-        if isinstance(other, Char):
-            return Boolean(self.value == other.value), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "char"
 
-    def not_equal(self, other):
-        if isinstance(other, Char):
-            return Boolean(self.value != other.value), None
-        return Boolean(True), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value == other.value), None
 
     def less_than(self, other):
-        if isinstance(other, Char):
-            return Boolean(self.value < other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value < other.value), None
 
     def greater_than(self, other):
-        if isinstance(other, Char):
-            return Boolean(self.value > other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value > other.value), None
 
     def less_than_equal(self, other):
-        if isinstance(other, Char):
-            return Boolean(self.value <= other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value <= other.value), None
 
     def greater_than_equal(self, other):
-        if isinstance(other, Char):
-            return Boolean(self.value >= other.value), None
-        return Boolean(False), None
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return Boolean(self.value >= other.value), None
 
     def true_(self):
         return True
@@ -858,14 +970,13 @@ class Empty(Value):
         self.set_pos()
         self.set_context()
 
-    def is_equal(self, other):
-        if isinstance(other, Empty):
-            return Boolean(True), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "empty"
 
-    def not_equal(self, other):
-        if isinstance(other, Empty):
-            return Boolean(False), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return Boolean(True), None
 
     def true_(self):
@@ -887,11 +998,40 @@ class NaN(Value):
         self.set_pos()
         self.set_context()
 
+    def _comparison_domain(self):
+        return "numeric"
+
     def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        # NaN is unordered: it is never equal to anything, not even to
+        # itself (IEEE poison semantics).
         return Boolean(False), None
 
-    def not_equal(self, other):
-        return Boolean(True), None
+    def less_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return _numeric_order(self, other, lambda a, b: a < b)
+
+    def greater_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return _numeric_order(self, other, lambda a, b: a > b)
+
+    def less_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return _numeric_order(self, other, lambda a, b: a <= b)
+
+    def greater_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return _numeric_order(self, other, lambda a, b: a >= b)
 
     def true_(self):
         return False
@@ -920,23 +1060,37 @@ class Inf(Value):
         result.set_context(self.context)
         return result
 
+    def _comparison_domain(self):
+        return "numeric"
+
     def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return Boolean(isinstance(other, Inf) and other.sign == self.sign), None
 
-    def not_equal(self, other):
-        equal, _ = self.is_equal(other)
-        return Boolean(not equal.value), None
-
     def less_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a < b)
 
     def greater_than(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a > b)
 
     def less_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a <= b)
 
     def greater_than_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
         return _numeric_order(self, other, lambda a, b: a >= b)
 
     def true_(self):
@@ -1222,24 +1376,25 @@ class List(Value):
     def _reversed_multiplication(self, other):
         return self.multiplication(other)
 
-    def is_equal(self, other):
-        if isinstance(other, List):
-            if len(self.list_of_elements) != len(other.list_of_elements):
-                return Boolean(False), None
-            for a, b in zip(self.list_of_elements, other.list_of_elements):
-                res, error = a.is_equal(b)
-                if error:
-                    return Boolean(False), None
-                if not res.value:
-                    return Boolean(False), None
-            return Boolean(True), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "list"
 
-    def not_equal(self, other):
-        res, error = self.is_equal(other)
-        if error:
-            return res, error
-        return Boolean(not res.value), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        if len(self.list_of_elements) != len(other.list_of_elements):
+            return Boolean(False), None
+        for a, b in zip(self.list_of_elements, other.list_of_elements):
+            res, error = a.is_equal(b)
+            if error:
+                return None, error
+            if not res.value:
+                return Boolean(False), None
+        return Boolean(True), None
+
+    def true_(self):
+        return len(self.list_of_elements) > 0
 
     def copy(self):
         new_elements = []
@@ -1443,17 +1598,18 @@ class Array(List):
         )
 
     def is_equal(self, other):
-        if isinstance(other, List):
-            if len(self.list_of_elements) != len(other.list_of_elements):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        if len(self.list_of_elements) != len(other.list_of_elements):
+            return Boolean(False), None
+        for a, b in zip(self.list_of_elements, other.list_of_elements):
+            res, error = a.is_equal(b)
+            if error:
+                return None, error
+            if not res.value:
                 return Boolean(False), None
-            for a, b in zip(self.list_of_elements, other.list_of_elements):
-                res, error = a.is_equal(b)
-                if error:
-                    return Boolean(False), None
-                if not res.value:
-                    return Boolean(False), None
-            return Boolean(True), None
-        return Boolean(False), None
+        return Boolean(True), None
 
     def _new_array(self, elements):
         if type(self) is Array:
@@ -1680,22 +1836,25 @@ class Tuple(Value):
             )
         return self.elements[i], None
 
-    def is_equal(self, other):
-        if isinstance(other, Tuple):
-            if len(self.elements) != len(other.elements):
-                return Boolean(False), None
-            for a, b in zip(self.elements, other.elements):
-                res, error = a.is_equal(b)
-                if error or not res.value:
-                    return Boolean(False), None
-            return Boolean(True), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "tuple"
 
-    def not_equal(self, other):
-        res, error = self.is_equal(other)
-        if error:
-            return res, error
-        return Boolean(not res.value), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        if len(self.elements) != len(other.elements):
+            return Boolean(False), None
+        for a, b in zip(self.elements, other.elements):
+            res, error = a.is_equal(b)
+            if error:
+                return None, error
+            if not res.value:
+                return Boolean(False), None
+        return Boolean(True), None
+
+    def true_(self):
+        return len(self.elements) > 0
 
     def copy(self):
         # Tuples are immutable, but commits and other tree rewrites replace
@@ -1755,6 +1914,17 @@ class ErrorInstance(Value):
 
         self.error = error
         self.type_name = error.__class__.__name__
+
+    def _comparison_domain(self):
+        return "error"
+
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        # Caught errors compare by identity: two different errors are
+        # never equal, and an error is equal to itself.
+        return Boolean(self is other), None
 
     def get_property(self, name):
         """Expose Python Error properties directly to B# code"""
@@ -2106,7 +2276,15 @@ class ContainerScope:
     STRUCT = "struct"  # struct definition housed in the container
     NESTED = "nested"  # nested container (child scope, not a value)
 
-    def __init__(self, name, qualified_name, parent_scope, definition_env, pos_start=None, pos_end=None):
+    def __init__(
+        self,
+        name,
+        qualified_name,
+        parent_scope,
+        definition_env,
+        pos_start=None,
+        pos_end=None,
+    ):
         self.name = name
         self.qualified_name = qualified_name
         self.parent_scope = parent_scope  # ContainerScope or None
@@ -2131,7 +2309,12 @@ class Function(Value):
     """
 
     def __init__(
-        self, name, body_node, arg_nodes, return_type_tok, parent_context=None,
+        self,
+        name,
+        body_node,
+        arg_nodes,
+        return_type_tok,
+        parent_context=None,
         container_owner=None,
     ):
         self.name = name
@@ -2473,15 +2656,17 @@ class Function(Value):
 
         return res.success(return_val)
 
-    def is_equal(self, other):
-        if isinstance(other, Function):
-            return Boolean(self is other), None
-        return Boolean(False), None
+    def _comparison_domain(self):
+        return "callable"
 
-    def not_equal(self, other):
-        if isinstance(other, Function):
-            return Boolean(self is not other), None
-        return Boolean(True), None
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        # Functions compare by identity (a user function and a builtin
+        # function share the callable domain but are never the same
+        # object).
+        return Boolean(self is other), None
 
     def true_(self):
         return True
@@ -2672,6 +2857,60 @@ class StructInstance(Value):
 
         self.set_pos()
         self.set_context()
+
+    def _comparison_domain(self):
+        return "struct"
+
+    def _structural_equal(self, other, seen):
+        """Field-wise equality of two struct instances (cycle-safe).
+
+        `seen` holds the pairs of instances that are currently being
+        compared; re-entering one means the values are cyclic, and the
+        recursive reference is taken as equal so the comparison
+        terminates.
+        """
+        if self is other:
+            return Boolean(True), None
+        if self.struct_name != other.struct_name:
+            return Boolean(False), None
+        mine = self.environment.variables
+        theirs = other.environment.variables
+        if len(mine) != len(theirs):
+            return Boolean(False), None
+        key = (id(self), id(other))
+        if key in seen:
+            return Boolean(True), None
+        seen.add(key)
+        try:
+            for name, entry in mine.items():
+                other_entry = theirs.get(name)
+                if other_entry is None:
+                    return Boolean(False), None
+                left = entry["value"]
+                right = other_entry["value"]
+                if isinstance(left, StructInstance) and isinstance(
+                    right, StructInstance
+                ):
+                    res, error = left._structural_equal(right, seen)
+                else:
+                    res, error = left.is_equal(right)
+                if error:
+                    return None, error
+                if not res.value:
+                    return Boolean(False), None
+        finally:
+            seen.discard(key)
+        return Boolean(True), None
+
+    def is_equal(self, other):
+        mismatch = self._domain_mismatch(other)
+        if mismatch:
+            return None, mismatch
+        return self._structural_equal(other, set())
+
+    def true_(self):
+        # A struct is truthy when it declares at least one field.
+        return len(self.environment.variables) > 0
 
     def get_field(self, name, pos_start=None, pos_end=None):
         if name not in self.environment.variables:

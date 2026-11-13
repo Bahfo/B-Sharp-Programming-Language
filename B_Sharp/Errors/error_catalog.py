@@ -510,6 +510,11 @@ ERROR_CATALOG = {
         "message": "Cannot assign to 'self' (it is read-only)",
         "hint": "Assign to a member instead: 'self.member = value'",
     },
+    "SYN093": {
+        "name": "Syntax Error",
+        "message": "Unterminated '[#ifver]' block: missing '[#endif]'",
+        "hint": "Close every '[#ifver]' block with a matching '[#endif]'",
+    },
     # ==================== RUNTIME ERRORS ====================
     # Visitor/Operator Errors
     "RUN001": {
@@ -992,6 +997,16 @@ ERROR_CATALOG = {
         "name": "Comparison Syntax Error",
         "message": "Unexpected type for 'or' operation",
         "hint": "Both operands must be Bool types",
+    },
+    "CMP004": {
+        "name": "Comparison Type Error",
+        "message": "Cannot compare {left_type} with {right_type}",
+        "hint": "Compare values from the same type family (numbers with booleans, strings with strings, lists with lists/arrays, tuples with tuples, structs with structs)",
+    },
+    "CMP005": {
+        "name": "Comparison Type Error",
+        "message": "Ordering is not supported for {left_type}",
+        "hint": "Only numbers, strings and chars can be ordered with '<', '>', '<=' and '>='",
     },
     # ==================== IMPORT ERRORS ====================
     "IMP001": {

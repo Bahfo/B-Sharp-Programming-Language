@@ -122,11 +122,49 @@ class Interpreter:
         literal_type = getattr(node, "literal_type", None) or (
             "Double" if isinstance(value, float) else "Long"
         )
+        spec = _typesys.TYPES[literal_type]
+        if spec.kind == _typesys.INT and not _typesys.fits_signed(value, spec.bits):
+            # An integer literal that does not fit its own type is an
+            # overflow (MTH001), not a silently wrapped value.
+            return RunTimeResult().failure(
+                BSharpMathError(node.pos_start, node.pos_end)
+            )
         return RunTimeResult().success(
             NUMERIC_CLASSES[literal_type](value)
             .set_context(context)
             .set_pos(node.pos_start, node.pos_end)
         )
+
+    def _negated_integer_literal(self, node, context):
+        """Exact negation of an integer literal.
+
+        The minimum value of a signed type (`-9223372036854775808`) is
+        written as a positive literal followed by '-', and that literal
+        is one bit wider than the type allows.  Negating the literal
+        text keeps the minimum value usable; negating the already
+        wrapped value would report a spurious overflow.
+
+        Returns (handled, value, error).
+        """
+        sign, raw_node = signed_literal_parts(node.node)
+        if not isinstance(raw_node, NumberNode):
+            return False, None, None
+        raw = raw_node.token.value
+        if isinstance(raw, float):
+            return False, None, None
+        literal_type = getattr(raw_node, "literal_type", None) or "Long"
+        spec = _typesys.TYPES[literal_type]
+        if spec.kind != _typesys.INT:
+            return False, None, None
+        value = -sign * int(raw)
+        if not _typesys.fits_signed(value, spec.bits):
+            return True, None, BSharpMathError(node.pos_start, node.pos_end)
+        literal = (
+            NUMERIC_CLASSES[literal_type](value)
+            .set_context(context)
+            .set_pos(node.pos_start, node.pos_end)
+        )
+        return True, literal, None
 
     def _narrow_literal_value(self, value, target_cls, node, context):
         """Converts a numeric-literal-produced value into a declared numeric
@@ -176,6 +214,14 @@ class Interpreter:
             "Double" if isinstance(raw, float) else "Long"
         )
         if literal_type == target_name:
+            if _typesys.TYPES[target_name].kind == _typesys.INT and not (
+                _typesys.fits_signed(
+                    signed_raw, _typesys.TYPES[target_name].bits
+                )
+            ):
+                # The literal is wider than the type it is declared with:
+                # an overflow (MTH001), not a silently wrapped value.
+                return None, BSharpMathError(num_node.pos_start, num_node.pos_end)
             payload = _typesys.normalize_payload(target_name, signed_raw)
             return (
                 NUMERIC_CLASSES[target_name](payload)
@@ -369,6 +415,16 @@ class Interpreter:
 
     def visit_UnaryOpNode(self, node, context):
         res = RunTimeResult()
+
+        if node.op_token.type == TOKEN_MINUS:
+            handled, literal, literal_error = self._negated_integer_literal(
+                node, context
+            )
+            if handled:
+                if literal_error:
+                    return res.failure(literal_error)
+                return res.success(literal.set_pos(node.pos_start, node.pos_end))
+
         operand = res.register(self.visit(node.node, context))
         if res.error:
             return res
@@ -825,6 +881,12 @@ class Interpreter:
         val_cls = type(val)
         old_num = int(val.value)
         new_num = old_num + 1 if node.op_tok.type == TOKEN_INC else old_num - 1
+        if not _typesys.fits_signed(
+            new_num, _typesys.TYPES[val.type_name].bits
+        ):
+            # The increment leaves the variable's type range: an
+            # overflow (MTH001), not a silently wrapped value.
+            return res.failure(BSharpMathError(node.pos_start, node.pos_end))
         new_val = (
             val_cls(new_num).set_context(context).set_pos(node.pos_start, node.pos_end)
         )
