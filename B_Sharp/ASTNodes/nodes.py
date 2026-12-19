@@ -271,10 +271,28 @@ class ForNode:
         return f"for ({self.init_node}; {self.condition_node}; {self.update_node}) {self.body_node}"
 
 
+class SpreadNode:
+    """`expr...` in a call's argument list: the elements of a List, Array
+    or Tuple are passed as separate positional arguments."""
+
+    def __init__(self, node, ellipsis_tok):
+        self.node = node
+        self.pos_start = node.pos_start
+        self.pos_end = ellipsis_tok.pos_end
+
+    def __repr__(self):
+        return f"{self.node}..."
+
+
 class FunctionDefNode:
-    def __init__(self, var_name_tok, arg_nodes, return_type_tok, body_node):
+    def __init__(
+        self, var_name_tok, arg_nodes, return_type_tok, body_node, variadic_name=None
+    ):
         self.var_name_tok = var_name_tok
         self.arg_nodes = arg_nodes
+        # Name of the `name...` parameter, or None when the function is not
+        # variadic. Parameters after it in arg_nodes are name-only.
+        self.variadic_name = variadic_name
         self.return_type_tok = return_type_tok
         self.body_node = body_node
 

@@ -61,6 +61,6 @@ def test_trailing_comma_after_return_values_is_allowed():
     assert parse("fn f() { return 1, }").error is None
 
 
-@pytest.mark.defect("D007")
+@pytest.mark.feature("PAR.try")
 def test_unterminated_try_block_is_not_called_empty():
     assert parse("try {").error.error_code == "SYN026"

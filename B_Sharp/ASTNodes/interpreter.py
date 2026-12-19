@@ -496,18 +496,41 @@ class Interpreter:
             elif isinstance(operand, (NumericValue, List, Array)):
                 if isinstance(operand, NumericValue):
                     neg_one = type(operand)(-1)
+                    bad = None
                 else:
                     neg_one = Long(-1)
-                result, error = operand.multiplication(neg_one)
+                    bad = self._first_unnegatable(operand)
+                if bad is not None:
+                    # Negating a list negates each element, so an element
+                    # '-' rejects fails the same way it does bare (D005).
+                    result, error = None, RunTimeError(
+                        node.op_token.pos_start,
+                        node.pos_end,
+                        "RUN003",
+                        {"operator": "-", "type_name": type_spelling(bad)},
+                    )
+                elif isinstance(operand, NumericValue):
+                    result, error = operand.multiplication(neg_one)
+                else:
+                    result, error = self._negate_list(operand)
             else:
                 result, error = None, RunTimeError(
                     node.op_token.pos_start,
                     node.pos_end,
                     "RUN003",
-                    {"type_name": type_spelling(operand)},
+                    {"operator": "-", "type_name": type_spelling(operand)},
                 )
         elif node.op_token.type == TOKEN_PLUS:
-            result, error = operand, None
+            # Unary '+' accepts exactly the operands unary '-' does (D004).
+            if isinstance(operand, (Inf, NumericValue, List, Array)):
+                result, error = operand, None
+            else:
+                result, error = None, RunTimeError(
+                    node.op_token.pos_start,
+                    node.pos_end,
+                    "RUN003",
+                    {"operator": "+", "type_name": type_spelling(operand)},
+                )
         elif node.op_token.type == TOKEN_KEYWORD and node.op_token.value == "not":
             result, error = operand.not_()
         else:
@@ -521,6 +544,45 @@ class Interpreter:
         if error:
             return res.failure(error)
         return res.success(result.set_pos(node.pos_start, node.pos_end))
+
+    @classmethod
+    def _negate_list(cls, collection):
+        """Element-wise negation (nested lists recurse). Numeric elements
+        are multiplied by -1 as before; Inf elements flip their sign, as
+        bare `-inf` does. Returns (List, error)."""
+        new_elements = []
+        for element in collection.list_of_elements:
+            if isinstance(element, Inf):
+                res, error = element.negated(), None
+            elif isinstance(element, (List, Array)):
+                res, error = cls._negate_list(element)
+            else:
+                res, error = element.multiplication(Long(-1))
+            if error:
+                return None, error
+            new_elements.append(res)
+        if isinstance(collection, Array):
+            # A typed array stays a typed array, as with `array * -1`.
+            return collection._new_array(new_elements), None
+        return (
+            List(new_elements)
+            .set_context(collection.context)
+            .set_pos(collection.pos_start, collection.pos_end),
+            None,
+        )
+
+    @staticmethod
+    def _first_unnegatable(collection):
+        """The first element (searching nested lists) that unary '-'
+        rejects, or None when every element can be negated."""
+        pending = [collection]
+        while pending:
+            for element in pending.pop().list_of_elements:
+                if isinstance(element, (List, Array)):
+                    pending.append(element)
+                elif not isinstance(element, (Inf, NumericValue)):
+                    return element
+        return None
 
     def visit_VariableAccessNode(self, node, context):
         result = RunTimeResult()
@@ -1174,6 +1236,7 @@ class Interpreter:
             body_node=body_node,
             arg_nodes=arg_nodes,
             return_type_tok=return_type_tok,
+            variadic_name=getattr(node, "variadic_name", None),
             parent_context=(
                 container_owner.definition_context
                 if container_owner is not None
@@ -1315,6 +1378,26 @@ class Interpreter:
 
         return res.success(func_value)
 
+    def _expand_spread(self, spread_node, context):
+        """Evaluates `expr...`; succeeds with the Python list of elements
+        to pass as separate positional arguments."""
+        res = RunTimeResult()
+        value = res.register(self.visit(spread_node.node, context))
+        if res.error:
+            return res
+        if isinstance(value, Tuple):
+            return res.success(list(value.elements))
+        if isinstance(value, (List, Array)):
+            return res.success(list(value.list_of_elements))
+        return res.failure(
+            RunTimeError(
+                spread_node.pos_start,
+                spread_node.pos_end,
+                "RUN156",
+                {"type_name": type_spelling(value)},
+            )
+        )
+
     def visit_CallNode(self, node, context):
         res = RunTimeResult()
 
@@ -1360,6 +1443,16 @@ class Interpreter:
         arg_names = []
         arg_is_literal = []
         for i, arg_node in enumerate(node.arg_nodes):
+            if isinstance(arg_node, SpreadNode):
+                # `xs...` passes each element as its own positional
+                # argument; spread elements are values, never literals.
+                elements = res.register(self._expand_spread(arg_node, context))
+                if res.error:
+                    return res
+                args.extend(elements)
+                arg_names.extend([None] * len(elements))
+                arg_is_literal.extend([False] * len(elements))
+                continue
             arg_val = res.register(self.visit(arg_node, context))
             if res.error:
                 return res
@@ -2098,6 +2191,12 @@ class Interpreter:
         method_name = node.method_name_tok.value
         args = []
         for arg in node.arg_nodes:
+            if isinstance(arg, SpreadNode):
+                elements = res.register(self._expand_spread(arg, context))
+                if res.error:
+                    return res
+                args.extend(elements)
+                continue
             arg_val = res.register(self.visit(arg, context))
             if res.error:
                 return res
@@ -2461,6 +2560,9 @@ class Interpreter:
             )
             if conv_err is None:
                 val = converted
+        # A stored list is a copy, like every other list store (D002).
+        if isinstance(val, (List, Array)):
+            val = val.copy()
         val = commit_value(val, self._cfg(node))
         assigned, err = scope.members.set_pos(
             node.pos_start, node.pos_end
@@ -2749,6 +2851,9 @@ class Interpreter:
                 )
                 if conv_err is None:
                     val = converted
+            # A stored list is a copy, like every other list store (D002).
+            if isinstance(val, (List, Array)):
+                val = val.copy()
             # Precision: the stored field comes to rest at N decimals.
             val = commit_value(val, self._cfg(node))
             assigned_val, err = obj.set_field(

@@ -42,6 +42,7 @@ FEATURES = [
     ("PAR.decl", "parser", "var/const declarations, multi-declare, chains", "parser.py:var_decl"),
     ("PAR.types", "parser", "Type annotations incl. arrays and tuple specs", "parser.py:_parse_type_after_base"),
     ("PAR.fn", "parser", "Function definitions (fn/function, defaults, return type)", "parser.py:fn_def"),
+    ("PAR.variadic", "parser", "Variadic parameters (name... / name... : T), name-only params, call spread xs...", "parser.py:_parse_param, fn_def, _call_argument"),
     ("PAR.call", "parser", "Calls, named arguments", "parser.py:call, finish_call"),
     ("PAR.postfix", "parser", "Index, slice, property, method suffixes", "parser.py:call, parse_index_or_slice"),
     ("PAR.control", "parser", "if/elif/else, while, do-while, for, jumps", "parser.py"),
@@ -54,7 +55,7 @@ FEATURES = [
     ("PAR.errors", "parser", "Syntax errors, EOF, malformed input", "parser.py"),
     ("PAR.depth", "parser", "Nesting depth limit (SYN033)", "parser.py:MAX_PARSE_DEPTH"),
     ("PAR.ifver", "parser", "[#ifver] OS-conditional blocks", "parser.py:_check_version"),
-    ("PAR.ifdef", "parser", "[#ifdef]/[#define] preprocessor directives", "parser.py:_pass (stub)"),
+    ("PAR.ifdef", "parser", "[#ifdef]/[#ifndef]/[#else]/[#define] and -D NAME", "parser.py:_conditional_block, _define; bsharp.py -D"),
     # -------------------------------------------------------- type system
     ("TYP.table", "types", "Type table: i8 i16 i32 i64 float double i1 ptr", "typesys.TYPES"),
     ("TYP.promotion", "types", "Numeric promotion rules", "typesys.promote"),
@@ -86,6 +87,7 @@ FEATURES = [
     ("RUN.increment", "runtime", "++ / -- (prefix and postfix)", "interpreter.visit_IncrementNode"),
     ("RUN.control", "runtime", "Executing if/while/do/for, break/continue", "interpreter.py"),
     ("RUN.functions", "runtime", "Calls, defaults, named args, returns, recursion", "instances.Function"),
+    ("RUN.variadic", "runtime", "Variadic binding (List / T[]), name-only params, spread expansion", "instances.Function._bind_arguments, _build_variadic, interpreter._expand_spread"),
     ("RUN.structs", "runtime", "Struct definition, construction, fields", "instances.StructDefinition"),
     ("RUN.containers", "runtime", "Containers, ::, self", "interpreter.visit_ContainerDefNode"),
     ("RUN.try", "runtime", "try/catch, error classes, error properties", "interpreter.visit_TryCatchNode"),
@@ -124,8 +126,6 @@ FEATURES = [
 ]
 
 STATUS = {
-    "LEX.ellipsis": "partial",
-    "PAR.ifdef": "not_implemented",
     "CLI.build": "not_implemented",
     "COMP.backend": "not_implemented",
     "STD.empty_modules": "not_implemented",
@@ -133,46 +133,6 @@ STATUS = {
 }
 
 KNOWN_DEFECTS = {
-    "D001": {
-        "title": "[#ifdef] crashes the parser with a host AttributeError",
-        "where": "B_Sharp/ASTNodes/parser.py:Parser._pass (stub printing 'Hi')",
-        "expected": "a B# syntax diagnostic (or a working directive)",
-        "actual": "AttributeError: 'NoneType' object has no attribute 'pos_start'",
-        "class": "crash",
-        "features": ["PAR.ifdef"],
-    },
-    "D002": {
-        "title": "Lists stored into struct fields / container members alias the source",
-        "where": "interpreter.visit_PropertyAssignNode, StructDefinition.instantiate, container member assign",
-        "expected": "a copy, like every other list store (var, reassign, index store, push, argument)",
-        "actual": "the field shares the list: mutating the variable changes the field",
-        "class": "semantic inconsistency (needs owner decision)",
-        "features": ["RUN.copy"],
-    },
-    "D003": {
-        "title": "'...' never produces ELLIPSIS; the lexer branch is unreachable",
-        "where": "B_Sharp/lexer.py: `if self.peek(2) == '..'` (peek returns one char)",
-        "expected": "TOKEN_ELLIPSIS for '...'",
-        "actual": "DOTDOT followed by DOT",
-        "class": "dead code",
-        "features": ["LEX.ellipsis"],
-    },
-    "D004": {
-        "title": "Unary '+' accepts non-numeric operands while unary '-' rejects them",
-        "where": "interpreter.visit_UnaryOpNode",
-        "expected": "RUN003 for +\"a\", like -\"a\"",
-        "actual": "+\"a\" evaluates to \"a\"",
-        "class": "unresolved (asymmetric operator validation)",
-        "features": ["PAR.unary"],
-    },
-    "D005": {
-        "title": "Element-wise list arithmetic silently keeps elements it cannot operate on",
-        "where": "instances.List multiplication/division/negation (element loop)",
-        "expected": "RUN099 like the same operation on the bare element ([true] * 2 vs true * 2)",
-        "actual": "[true] * 2 -> [true], [none] / 2 -> [none], -[1, \"a\"] -> [-1, \"a\"]",
-        "class": "silent error suppression",
-        "features": ["RUN.lists"],
-    },
     "D006": {
         "title": "Typed arrays never narrow numeric literals",
         "where": "instances.Array element validation (declaration, index store, push, arguments)",
@@ -180,14 +140,6 @@ KNOWN_DEFECTS = {
         "actual": "RUN118 'Expected Short[] element, got Long' (also Single/Integer/Float/Double arrays)",
         "class": "unresolved (inconsistent with scalar annotation narrowing; needs owner decision)",
         "features": ["TYP.arrays"],
-    },
-    "D007": {
-        "title": "Unterminated `try {` is reported as an empty try block",
-        "where": "parser.py:_try_statement",
-        "expected": "SYN026 \"Expected '}' at end of 'try' block\"",
-        "actual": "SYN025 \"Empty 'try' block is not allowed\"",
-        "class": "misleading diagnostic",
-        "features": ["PAR.try"],
     },
 }
 

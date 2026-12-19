@@ -72,7 +72,8 @@ char_literal   = "'" , ( escape | single_char ) , "'" .
 "\n" NEWLINE           ";"  EOL
 
 caller_macro    = "!" , MACRO_NAME
-preproc_macro   = "[" , "#" , ( "ifdef" | "ifver" | "endif" | "define" ) , "]"
+preproc_macro   = "[" , "#" , ( "ifdef" | "ifndef" | "ifver" | "else" | "endif"
+                  | "define" ) , [ "]" ]
 preproc_os      = "__GNU_LINUX" | "__NT_KERNEL" | "__DARWIN" .
 
 -------------------------------- TOKENS_TYPES --------------------------------
@@ -106,7 +107,10 @@ tuple_slot    = [ INT , ":" ] , type .
 fn_def        = ( "fn" | "function" ) , IDENTIFIER ,
                 "(" , [ param , { "," , param } ] , ")" ,
                 [ "->" , type ] , block .
-param         = IDENTIFIER , [ ":" , type ] , [ EQ , expression ] .
+param         = IDENTIFIER , [ ELLIPSIS ] , [ ":" , type ] , [ EQ , expression ] .
+                (* ELLIPSIS marks a variadic: at most one (SYN098), no EQ
+                   (SYN099); `: type` names each argument; params after
+                   it are name-only *)
 
 return_stmt   = "return" , [ expression , { "," , expression } , [ "," ] ] .
 
@@ -134,7 +138,10 @@ postfix       = atom , { call_suffix | index_suffix | dot_suffix
                        | dcolon_suffix } .
 
 call_suffix   = "(" , [ argument , { "," , argument } ] , ")" .
-argument      = [ IDENTIFIER , EQ ] , expression .
+argument      = IDENTIFIER , EQ , expression        (* named *)
+              | expression , [ ELLIPSIS ] .         (* positional; `...` spreads *)
+arguments     = [ expression , [ ELLIPSIS ] , { "," , expression , [ ELLIPSIS ] } ] .
+                (* method-call arguments: positional only *)
 
 index_suffix  = "[" , [ expression ] ,
                 [ DOTDOT , [ expression ] ] , "]" .
@@ -150,7 +157,7 @@ atom          = INT | FLOAT | STRING | CHAR
               | "cast" , "(" , expression , "," , type_name , ")"
               | "(" , [ expression , { "," , expression } , [ "," ] ] , ")"
               | "[" , [ expression , { "," , expression } , [ "," ] ] , "]"
-              | if_expr | preproc_ifver .
+              | if_expr | preproc_cond .
 
 if_expr       = "if" , expression ,
                 ( block | "then" , statement ) ,
@@ -165,6 +172,21 @@ for_stmt      = "for" , "(" , statement , ";" , expression , ";" ,
                 statement , ")" , ( block | "then" , statement ) .
 
 using_stmt    = "using" , STRING .
+
+(* Conditional compilation, resolved while parsing: only the chosen
+   branch becomes code; the other is skipped unparsed.
+   ifver: PREDEFINED is an OS name (preproc_os).
+   ifdef/ifndef: NAME is defined by an earlier [#define] in this file,
+   by `-D NAME` on the command line, or built in (__BSHARP, host OS). *)
+preproc_stmt  = preproc_cond | define_stmt .
+preproc_cond  = ( "[#ifver]" , PREDEFINED
+                | ( "[#ifdef]" | "[#ifndef]" ) , ( IDENTIFIER | PREDEFINED ) ) ,
+                statements ,
+                [ "[#else]" , statements ] ,           (* at most one: SYN104 *)
+                "[#endif]" .                           (* missing: SYN093 *)
+define_stmt   = "[#define]" , IDENTIFIER .             (* top level only
+                   (SYN102); name only, no value (SYN106); not a variable;
+                   built-in names refused (SYN105) *)
 
 jump_stmt     = "break" | "continue" | "pass" .
 

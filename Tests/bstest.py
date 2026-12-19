@@ -10,7 +10,7 @@ B# test console: an interactive TUI and a scriptable CLI for the test framework.
     python Tests/bstest.py run --slow --coverage --shuffle 7 -k precision -x
     python Tests/bstest.py run --failed       # rerun what failed in the last run
     python Tests/bstest.py run --feature RUN.lists
-    python Tests/bstest.py run --defect D002
+    python Tests/bstest.py run --defect D006
 
     python Tests/bstest.py suites             # list suites
     python Tests/bstest.py report             # last report summary
@@ -1908,7 +1908,7 @@ class HelpScreen(Screen):
             ("", None),
             ("Command line (same features, scriptable):", "bold"),
             ("  python Tests/bstest.py run lexer parser --slow --coverage -k precision -x", "cyan"),
-            ("  python Tests/bstest.py run --failed | --feature RUN.lists | --defect D002", "cyan"),
+            ("  python Tests/bstest.py run --failed | --feature RUN.lists | --defect D006", "cyan"),
             ("  python Tests/bstest.py report | history | diff | failures | features | defects", "cyan"),
             ("  python Tests/bstest.py menu    (console without curses)", "cyan"),
         ]

@@ -1288,20 +1288,25 @@ class List(Value):
     def _element_wise(elements, other, operation):
         """Applies `operation` element-wise against `other`.
 
-        An element that refuses the operation is kept unchanged, so the
-        result always preserves the container size.
+        Returns (new_elements, error). The first element that refuses the
+        operation fails the whole operation with that element's error,
+        exactly as the same operation on the bare element would (D005).
         """
         new_elements = []
         for element in elements:
             res, error = operation(element, other)
-            new_elements.append(element if error else res)
-        return new_elements
+            if error:
+                return None, error
+            new_elements.append(res)
+        return new_elements, None
 
     def multiplication(self, other):
         if isinstance(other, NumericValue):
-            new_elements = self._element_wise(
+            new_elements, error = self._element_wise(
                 self.list_of_elements, other, lambda el, o: el.multiplication(o)
             )
+            if error:
+                return None, error
             return (
                 List(new_elements)
                 .set_context(self.context)
@@ -1320,7 +1325,9 @@ class List(Value):
             new_elements = []
             for a, b in zip(self.list_of_elements, other.list_of_elements):
                 res, error = a.multiplication(b)
-                new_elements.append(a if error else res)
+                if error:
+                    return None, error
+                new_elements.append(res)
 
             return (
                 List(new_elements)
@@ -1344,15 +1351,11 @@ class List(Value):
                     self.pos_end,
                     "RUN100",
                 )
-            new_elements = []
-            for element in self.list_of_elements:
-                res, error = element.division(other)
-                if error:
-                    if error.details and "division by zero" in error.details.lower():
-                        return None, error
-                    new_elements.append(element)
-                else:
-                    new_elements.append(res)
+            new_elements, error = self._element_wise(
+                self.list_of_elements, other, lambda el, o: el.division(o)
+            )
+            if error:
+                return None, error
             return (
                 List(new_elements)
                 .set_context(self.context)
@@ -2327,10 +2330,14 @@ class Function(Value):
         return_type_tok,
         parent_context=None,
         container_owner=None,
+        variadic_name=None,
     ):
         self.name = name
         self.body_node = body_node
         self.arg_nodes = arg_nodes  # (param_name_tok, param_type_tok, default_node)
+        # Name of the trailing `name...` parameter (the last entry of
+        # arg_nodes), or None. It collects the surplus positional arguments.
+        self.variadic_name = variadic_name
         self.return_type_tok = return_type_tok
         self.return_type = (
             resolve_type(return_type_tok.value) if return_type_tok else None
@@ -2340,6 +2347,16 @@ class Function(Value):
         self.container_owner = container_owner
         self.set_context(parent_context)
         self.set_pos()
+
+    def _positional_param_names(self):
+        """Names of the parameters positional arguments can fill: all of
+        them, or those before the variadic (later ones are name-only)."""
+        names = []
+        for name_tok, _, _ in self.arg_nodes:
+            if name_tok.value == self.variadic_name:
+                break
+            names.append(name_tok.value)
+        return names
 
     def _bind_arguments(self, args, arg_names, pos_start, pos_end, arg_is_literal=None):
         """
@@ -2352,11 +2369,23 @@ class Function(Value):
         argument filling it was a numeric literal (for annotation
         narrowing of `f(5)` against `x : Integer`).
         """
-        param_names = [name_tok.value for name_tok, _, _ in self.arg_nodes]
+        variadic = self.variadic_name
+        # Every parameter except the variadic can be named; only those
+        # before the variadic can be filled positionally.
+        param_names = [
+            name_tok.value
+            for name_tok, _, _ in self.arg_nodes
+            if name_tok.value != variadic
+        ]
+        positional_names = self._positional_param_names()
         bindings = {}
         lit_params = {}
         positional_index = 0
         seen_named = False
+        # Surplus positional arguments collected by a variadic parameter,
+        # with their literal flags (each narrows like a scalar argument).
+        rest_values = []
+        rest_literal = []
 
         for i, arg_value in enumerate(args):
             name_tok = arg_names[i] if arg_names else None
@@ -2364,7 +2393,17 @@ class Function(Value):
             if name_tok is None:
                 if seen_named:
                     return None, None, RunTimeError(pos_start, pos_end, "RUN141", {})
-                if positional_index >= len(param_names):
+                if positional_index >= len(positional_names) and variadic is not None:
+                    rest_values.append(arg_value)
+                    rest_literal.append(
+                        bool(
+                            arg_is_literal is not None
+                            and i < len(arg_is_literal)
+                            and arg_is_literal[i]
+                        )
+                    )
+                    continue
+                if positional_index >= len(positional_names):
                     return (
                         None,
                         None,
@@ -2374,16 +2413,27 @@ class Function(Value):
                             "RUN122",
                             {
                                 "func_name": self.name,
-                                "expected": len(param_names),
+                                "expected": len(positional_names),
                                 "actual": len(args),
                             },
                         ),
                     )
-                param_name = param_names[positional_index]
+                param_name = positional_names[positional_index]
                 positional_index += 1
                 err_pos_start, err_pos_end = pos_start, pos_end
             else:
                 seen_named = True
+                if name_tok.value == variadic:
+                    return (
+                        None,
+                        None,
+                        RunTimeError(
+                            name_tok.pos_start,
+                            name_tok.pos_end,
+                            "RUN154",
+                            {"func_name": self.name, "param": variadic},
+                        ),
+                    )
                 if name_tok.value not in param_names:
                     return (
                         None,
@@ -2417,7 +2467,107 @@ class Function(Value):
                 and arg_is_literal[i]
             )
 
+        if variadic is not None:
+            bindings[variadic] = rest_values
+            lit_params[variadic] = rest_literal
+
         return bindings, lit_params, None
+
+    def _build_variadic(
+        self,
+        values,
+        literal_flags,
+        param_name_tok,
+        param_type_tok,
+        exec_context,
+        err_pos_start,
+        err_pos_end,
+    ):
+        """Builds the value of a variadic parameter from its arguments.
+
+        Each argument is treated exactly like an argument bound to an
+        ordinary parameter of the element type: lists are copied, numeric
+        literals narrow (`f(1, 2)` into `nums... : Short`), and the type
+        must match. The collection is a `T[]` when the element type has a
+        typed array, otherwise a List (untyped: any values).
+
+        Returns (value, data_type, type_spelling, error).
+        """
+        elem_type = resolve_type(param_type_tok.value) if param_type_tok else None
+        p_start, p_end = param_name_tok.pos_start, param_name_tok.pos_end
+        elements = []
+        for value, from_literal in zip(values, literal_flags):
+            if isinstance(value, (List, Array)):
+                value = value.copy()
+            if elem_type is not None:
+                if (
+                    isinstance(elem_type, type)
+                    and issubclass(elem_type, NumericValue)
+                    and isinstance(value, NumericValue)
+                    and from_literal
+                ):
+                    payload, reason = _typesys.context_literal(
+                        value.value,
+                        value.type_name in _typesys.FLOAT_TYPE_NAMES,
+                        elem_type.__name__,
+                    )
+                    if reason is not None:
+                        return None, None, None, AssignmentError(
+                            p_start,
+                            p_end,
+                            "ASN005",
+                            {
+                                "actual_type": type_spelling(value),
+                                "expected_type": class_spelling(elem_type),
+                            },
+                        )
+                    value = elem_type(payload)
+                    value.set_pos(p_start, p_end)
+                    value.set_context(exec_context)
+                elif (
+                    isinstance(elem_type, type)
+                    and issubclass(elem_type, Array)
+                    and isinstance(value, List)
+                    and not isinstance(value, elem_type)
+                ):
+                    # A List argument converts into an array element type,
+                    # as it does for an ordinary `x : Long[]` parameter.
+                    value = elem_type(
+                        value.list_of_elements,
+                        depth=max(1, array_depth(param_type_tok.value)),
+                    )
+                    value.type_name = param_type_tok.value
+                    value.set_pos(err_pos_start, err_pos_end)
+                    err = value._validate_all()
+                    if err:
+                        return None, None, None, err
+                err = exec_context.variables._type_mismatch_error(
+                    elem_type, value, p_start, p_end
+                )
+                if err:
+                    return None, None, None, err
+            elements.append(value)
+
+        if param_type_tok is None:
+            collection = List(elements)
+            data_type, spelling = None, None
+        else:
+            spelling = f"{param_type_tok.value}[]"
+            array_class = resolve_type(spelling)
+            if array_class is not None:
+                collection = array_class(elements, depth=array_depth(spelling))
+                collection.type_name = spelling
+                data_type = array_class
+            else:
+                # No typed array for this element type (List, Tuple,
+                # Function, ...): a List whose elements were checked above.
+                collection, data_type, spelling = List(elements), List, None
+        collection.set_context(exec_context).set_pos(err_pos_start, err_pos_end)
+        if isinstance(collection, Array):
+            err = collection._validate_all()
+            if err:
+                return None, None, None, err
+        return collection, data_type, spelling, None
 
     def execute(
         self,
@@ -2449,12 +2599,32 @@ class Function(Value):
             return res.failure(err)
 
         # Every parameter without a default must have been given a value.
+        positional = self._positional_param_names()
         required = [
             name_tok.value
             for name_tok, _, default_node in self.arg_nodes
-            if default_node is None
+            if default_node is None and name_tok.value in positional
         ]
         missing = [name for name in required if name not in bindings]
+        if not missing:
+            # A name-only parameter (after the variadic) without a default
+            # must be named on every call.
+            for name_tok, _, default_node in self.arg_nodes:
+                pname = name_tok.value
+                if (
+                    default_node is None
+                    and pname != self.variadic_name
+                    and pname not in positional
+                    and pname not in bindings
+                ):
+                    return res.failure(
+                        RunTimeError(
+                            err_pos_start,
+                            err_pos_end,
+                            "RUN155",
+                            {"func_name": self.name, "param": pname},
+                        )
+                    )
         if missing:
             return res.failure(
                 RunTimeError(
@@ -2471,6 +2641,39 @@ class Function(Value):
 
         for param_name_tok, param_type_tok, param_default in self.arg_nodes:
             pname = param_name_tok.value
+            if pname == self.variadic_name:
+                arg_value, data_type, spelling, err = self._build_variadic(
+                    bindings.get(pname, []),
+                    lit_params.get(pname, []),
+                    param_name_tok,
+                    param_type_tok,
+                    exec_context,
+                    err_pos_start,
+                    err_pos_end,
+                )
+                if err:
+                    return res.failure(err)
+                from B_Sharp.CodeExecution.caller_macros import (
+                    commit_value,
+                    get_config,
+                )
+
+                _pos = param_name_tok.pos_start
+                arg_value = commit_value(
+                    arg_value,
+                    get_config(_pos.file_name if _pos is not None else None),
+                )
+                _, err = exec_context.variables.set_pos(
+                    param_name_tok.pos_start, param_name_tok.pos_end
+                ).define(
+                    name=pname,
+                    data_type=data_type,
+                    value=arg_value,
+                    type_spelling=spelling,
+                )
+                if err:
+                    return res.failure(err)
+                continue
             if pname in bindings:
                 arg_value = bindings[pname]
                 from_literal = bool(lit_params.get(pname, False))
@@ -2816,6 +3019,10 @@ class StructDefinition(Value):
 
         for field_name, value in bindings.items():
             declared = variables[field_name]["type"]
+            # A list bound to a field is a copy, like every other list
+            # store (D002).
+            if isinstance(value, (List, Array)):
+                value = value.copy()
             if (
                 lit_fields.get(field_name, False)
                 and isinstance(declared, type)

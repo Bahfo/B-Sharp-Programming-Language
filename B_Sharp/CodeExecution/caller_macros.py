@@ -41,6 +41,10 @@ class FileConfig:
     enforce_types: bool = False
     precision: Optional[int] = None
     optimize: bool = False
+    # Names declared by the file's own `[#define] NAME` directives. Kept
+    # here so REPL lines see names defined on earlier lines; a real file
+    # always starts empty (defines never cross `using`).
+    defines: frozenset = frozenset()
 
 
 DEFAULT_CONFIG = FileConfig()
@@ -48,6 +52,44 @@ DEFAULT_CONFIG = FileConfig()
 # Registry keyed by the exact string that every node already carries in
 # `Position.file_name`. Sole purpose: runtime lookups (rounding + display).
 _FILE_CONFIGS = {}
+
+
+# Names defined for the whole run with `bsharp ... -D NAME`.
+_COMMAND_LINE_DEFINES = frozenset()
+
+# Names defined in every file: the language itself and the host OS (the
+# same names `[#ifver]` tests).
+OS_DEFINE_NAMES = {
+    "__GNU_LINUX": "Linux",
+    "__NT_KERNEL": "Windows",
+    "__DARWIN": "Darwin",
+}
+LANGUAGE_DEFINE_NAME = "__BSHARP"
+
+
+def set_command_line_defines(names):
+    """Sets the names `-D NAME` defines for every file of this run."""
+    global _COMMAND_LINE_DEFINES
+    _COMMAND_LINE_DEFINES = frozenset(names)
+
+
+def command_line_defines():
+    return _COMMAND_LINE_DEFINES
+
+
+def builtin_defines():
+    """Names defined in every file without a `[#define]`."""
+    from platform import system
+
+    host = system()
+    names = {LANGUAGE_DEFINE_NAME}
+    names.update(n for n, os_name in OS_DEFINE_NAMES.items() if os_name == host)
+    return frozenset(names)
+
+
+def is_builtin_define_name(name):
+    """Built-in names cannot be (re)defined with `[#define]`."""
+    return name == LANGUAGE_DEFINE_NAME or name in OS_DEFINE_NAMES
 
 
 def get_config(file_name):

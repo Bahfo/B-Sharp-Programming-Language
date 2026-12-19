@@ -348,7 +348,7 @@ def test_stray_tokens_are_rejected(src):
         ("[#ifver] __GNU_LINUX", "SYN093"),
         ("[#ifver] __NT_KERNEL\n1", "SYN093"),
         ("[#ifver] FOO\n[#endif]", "SYN007"),
-        ("[#endif]", "SYN034"),
+        ("[#endif]", "SYN103"),  # stray closing directive (was generic SYN034)
     ],
 )
 def test_preprocessor_errors(src, code):
@@ -356,9 +356,9 @@ def test_preprocessor_errors(src, code):
 
 
 @feature("PAR.ifdef")
-def test_define_directive_is_rejected():
-    # [#define] lexes but has no implemented syntax
-    assert error_code("[#define] X 1") == "SYN034"
+def test_define_takes_a_name_not_a_value():
+    # [#define] declares a name only; there is no value / text substitution
+    assert error_code("[#define] X 1") == "SYN106"
 
 
 @feature("PAR.ifver")
@@ -367,7 +367,7 @@ def test_nested_blocks_inside_skipped_block():
     assert parse(src).error is None
 
 
-@pytest.mark.defect("D001")
+@feature("PAR.ifdef")
 @pytest.mark.parametrize("src", ["[#ifdef] X\n1\n[#endif]", "[#ifdef]"])
 def test_ifdef_does_not_crash_the_parser(src):
     # expected: a B# diagnostic (or a working directive), never a host exception

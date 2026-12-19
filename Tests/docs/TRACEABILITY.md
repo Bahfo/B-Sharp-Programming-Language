@@ -1,4 +1,4 @@
-<!-- Snapshot generated 2026-12-17 by `python Tests/run.py coverage --slow` / `python Tests/run.py bench`. Regenerate; do not edit by hand. Live copies: Tests/reports/. -->
+<!-- Snapshot generated 2026-12-19 by `python Tests/run.py coverage --slow` / `python Tests/run.py bench`. Regenerate; do not edit by hand. Live copies: Tests/reports/. -->
 
 # Feature-to-test traceability matrix
 
@@ -374,10 +374,15 @@ Implementation: `lexer.py:check_pragma/check_predefined_macros` · status: imple
 
 ## LEX.ellipsis — '...' ellipsis token
 
-Implementation: `lexer.py:tokenize ('.' branch)` · status: partial · classification: **known defective**
-Known defects: D003
+Implementation: `lexer.py:tokenize ('.' branch)` · status: implemented · classification: **fully tested**
 
-- `unit/lexer/test_lexer.py::test_ellipsis_current_tokenization_is_dotdot_dot`
+- `regression/test_fixed_defects.py::test_r034_ellipsis_never_lexed[fn f(xs...) { return xs }\nf(1, 2)-[1, 2]]`
+- `regression/test_fixed_defects.py::test_r034_ellipsis_never_lexed[var x = [1, 2, 3, 4]\nx[1..3]-[2, 3]]`
+- `unit/lexer/test_lexer.py::test_dot_runs_tokenize_longest_first[.-kinds2]`
+- `unit/lexer/test_lexer.py::test_dot_runs_tokenize_longest_first[..-kinds1]`
+- `unit/lexer/test_lexer.py::test_dot_runs_tokenize_longest_first[....-kinds3]`
+- `unit/lexer/test_lexer.py::test_dot_runs_tokenize_longest_first[1..3-kinds4]`
+- `unit/lexer/test_lexer.py::test_dot_runs_tokenize_longest_first[xs...-kinds0]`
 - `unit/lexer/test_lexer.py::test_ellipsis_produces_ellipsis_token`
 
 ## PAR.precedence — Operator precedence and associativity
@@ -412,9 +417,19 @@ Implementation: `parser.py:expression..power` · status: implemented · classifi
 
 ## PAR.unary — Unary +, -, not
 
-Implementation: `parser.py:_unary` · status: implemented · classification: **known defective**
-Known defects: D004
+Implementation: `parser.py:_unary` · status: implemented · classification: **fully tested**
 
+- `regression/test_fixed_defects.py::test_r031_unary_plus_accepted_non_numbers[+"a"]`
+- `regression/test_fixed_defects.py::test_r031_unary_plus_accepted_non_numbers[+none]`
+- `regression/test_fixed_defects.py::test_r031_unary_plus_accepted_non_numbers[+true]`
+- `regression/test_fixed_defects.py::test_r031_unary_plus_still_accepts_numbers_and_lists[+2.5-2.5]`
+- `regression/test_fixed_defects.py::test_r031_unary_plus_still_accepts_numbers_and_lists[+5-5]`
+- `regression/test_fixed_defects.py::test_r031_unary_plus_still_accepts_numbers_and_lists[+[1, 2]-[1, 2]]`
+- `regression/test_fixed_defects.py::test_r031_unary_plus_still_accepts_numbers_and_lists[+inf-inf]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[1, [2, 3]]-[-1, [-2, -3]]]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[inf, 2]-[-inf, -2]]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[[1, 2] * ["a", "b"]-["a", "bb"]]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[var a : Double[] = [1.5, 2.0]\n(-a).type-"Array"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_minus_rejects_non_numbers[-"a"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_minus_rejects_non_numbers[-__writeln]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_minus_rejects_non_numbers[-nan]`
@@ -429,6 +444,8 @@ Known defects: D004
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[not true-false]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[var x : Short = 5\n(-x).type-"Short"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+"a"]`
+- `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+__writeln]`
+- `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+nan]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+none]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+true]`
 
@@ -576,6 +593,20 @@ Implementation: `parser.py:fn_def` · status: implemented · classification: **f
 - `unit/parser/test_statements.py::test_incomplete_function_definitions[fn f() {]`
 - `unit/parser/test_statements.py::test_incomplete_function_definitions[fn f(]`
 
+## PAR.variadic — Variadic parameters (name... / name... : T), name-only params, call spread xs...
+
+Implementation: `parser.py:_parse_param, fn_def, _call_argument` · status: implemented · classification: **fully tested**
+
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[!pragma enforce\nfn f(a, xs...) -> Empty { }-SYN076]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(a, a...) {}-SYN062]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(a... : Bogus) {}-SYN018]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(a... = 1) {}-SYN099]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(a..., b, b) {}-SYN062]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(a..., b, c...) {}-SYN098]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(a..., b...) {}-SYN098]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(f...) {}-SHD001]`
+- `unit/runtime/test_variadic.py::test_variadic_declaration_errors[fn f(xs...) {}\nf(xs = [1]...)-SYN100]`
+
 ## PAR.call — Calls, named arguments
 
 Implementation: `parser.py:call, finish_call` · status: implemented · classification: **fully tested**
@@ -693,9 +724,12 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 
 ## PAR.try — try/catch syntax
 
-Implementation: `parser.py:try_statement` · status: implemented · classification: **known defective**
-Known defects: D007
+Implementation: `parser.py:try_statement` · status: implemented · classification: **fully tested**
 
+- `regression/test_fixed_defects.py::test_r033_unterminated_try_was_called_empty[try { }-SYN025]`
+- `regression/test_fixed_defects.py::test_r033_unterminated_try_was_called_empty[try {-SYN026]`
+- `regression/test_fixed_defects.py::test_r033_unterminated_try_was_called_empty[try {\n-SYN026]`
+- `regression/test_fixed_defects.py::test_r033_unterminated_try_was_called_empty[try {\n}-SYN025]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[try { 1 } catch (Error e) {]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[try { 1 } catch (Error e)]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[try { 1 } catch (Error e]`
@@ -1418,6 +1452,7 @@ Implementation: `parser.py, caller_macros.py` · status: implemented · classifi
 - `unit/runtime/test_pragmas_preprocessor.py::test_caller_macro_errors[!pragma-SYN094]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_caller_macro_errors[!remember-SYN095]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_caller_macro_errors[__writeln(1)\n!pragma enforce-SYN069]`
+- `unit/runtime/test_variadic.py::test_enforce_mode_does_not_require_a_type_on_the_variadic`
 - `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\n!pragma enforce\n1-1]`
 - `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nfn f(a : Long) -> Long { return a + 1 }\nf(1)-2]`
 - `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nfor (var i : Long = 0; i < 2; i++) { }\n5-5]`
@@ -1780,12 +1815,20 @@ Implementation: `instances.String/Char` · status: implemented · classification
 
 ## RUN.lists — Lists: index, slice, methods, auto-grow
 
-Implementation: `instances.List, interpreter` · status: implemented · classification: **known defective**
-Known defects: D005
+Implementation: `instances.List, interpreter` · status: implemented · classification: **fully tested**
 
 - `end_to_end/test_programs.py::test_program[bubble_sort]`
 - `end_to_end/test_programs.py::test_program[sieve]`
 - `integration/test_pipeline.py::test_features_compose`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_kept_unsupported_elements[-[1, "a"]-RUN003]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_kept_unsupported_elements[[1, "a"] / 2-RUN099]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_kept_unsupported_elements[[1, 2] * [3, true]-RUN099]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_kept_unsupported_elements[[none] / 2-RUN099]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_kept_unsupported_elements[[true] * 2-RUN099]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[1, [2, 3]]-[-1, [-2, -3]]]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[inf, 2]-[-inf, -2]]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[[1, 2] * ["a", "b"]-["a", "bb"]]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[var a : Double[] = [1.5, 2.0]\n(-a).type-"Array"]`
 - `stress/test_stress.py::test_auto_grow_to_the_limit`
 - `stress/test_stress.py::test_twenty_thousand_element_list`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_errors[[1, 2] * [1, 2, 3]-RUN111]`
@@ -1798,10 +1841,11 @@ Known defects: D005
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[[4, 6] / 2-[2.0, 3.0]]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[var a : Long[] = [4, 6]\na * 2-[8, 12]]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[var a : Long[] = [4, 6]\na / 2-[2.0, 3.0]]`
-- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[-[1, "a"]]`
-- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[1, "a"] / 2]`
-- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[none] / 2]`
-- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[true] * 2]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[-[1, "a"]-RUN003]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[-[1, [2, true]]-RUN003]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[1, "a"] / 2-RUN099]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[none] / 2-RUN099]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[true] * 2-RUN099]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[const a = [1, 2]\na.delete(0)-MOD001]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[const a = [1, 2]\na.drop(0, 1)-MOD001]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a : Long[] = [1]\na[0] = 1.5-RUN118]`
@@ -2010,6 +2054,71 @@ Implementation: `instances.Function` · status: implemented · classification: *
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(x, y) { return x }\nf(10, x = 20)-RUN143]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn g(x : Long) -> Long { if (x > 0) { return 1 } }-RUN028]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[var x = 1\nx(2)-RUN006]`
+- `unit/runtime/test_variadic.py::test_non_variadic_functions_still_reject_surplus_arguments[fn f() {}\nf(1)-RUN122]`
+- `unit/runtime/test_variadic.py::test_non_variadic_functions_still_reject_surplus_arguments[fn f(a) {}\nf(1, 2)-RUN122]`
+
+## RUN.variadic — Variadic binding (List / T[]), name-only params, spread expansion
+
+Implementation: `instances.Function._bind_arguments, _build_variadic, interpreter._expand_spread` · status: implemented · classification: **fully tested**
+
+- `unit/runtime/test_variadic.py::test_container_methods_can_be_variadic`
+- `unit/runtime/test_variadic.py::test_enforce_mode_does_not_require_a_type_on_the_variadic`
+- `unit/runtime/test_variadic.py::test_fixed_parameters_bind_before_the_variadic[log("INFO", "a", 1)-INFO ["a", 1]\n]`
+- `unit/runtime/test_variadic.py::test_fixed_parameters_bind_before_the_variadic[log("WARN")-WARN []\n]`
+- `unit/runtime/test_variadic.py::test_fixed_parameters_bind_before_the_variadic[log(level = "X")-X []\n]`
+- `unit/runtime/test_variadic.py::test_fixed_variadic_and_name_only_parameters_together`
+- `unit/runtime/test_variadic.py::test_name_only_parameter_errors[!pragma enforce\nfn f(xs..., sep) -> Empty {}-SYN076]`
+- `unit/runtime/test_variadic.py::test_name_only_parameter_errors[fn f(xs..., sep = " ") {}\nf(1, bogus = 2)-RUN142]`
+- `unit/runtime/test_variadic.py::test_name_only_parameter_errors[fn f(xs..., sep = " ") {}\nf(1, sep = ",", 2)-RUN141]`
+- `unit/runtime/test_variadic.py::test_name_only_parameter_errors[fn f(xs..., sep = " ") {}\nf(sep = 1, sep = 2)-RUN143]`
+- `unit/runtime/test_variadic.py::test_name_only_parameter_errors[fn tag(parts..., label : String) {}\ntag(1, 2)-RUN155]`
+- `unit/runtime/test_variadic.py::test_parameters_after_the_variadic_are_name_only[show(1, 2)-[1, 2]| \n]`
+- `unit/runtime/test_variadic.py::test_parameters_after_the_variadic_are_name_only[show(1, 2, sep = ", ")-[1, 2]|, \n]`
+- `unit/runtime/test_variadic.py::test_parameters_after_the_variadic_are_name_only[show(1, tag = "x", sep = ";")-x[1]|;\n]`
+- `unit/runtime/test_variadic.py::test_parameters_after_the_variadic_are_name_only[show(sep = "/", tag = "T")-T[]|/\n]`
+- `unit/runtime/test_variadic.py::test_required_name_only_parameter_binds_by_name`
+- `unit/runtime/test_variadic.py::test_spread_elements_are_copied_into_the_callee`
+- `unit/runtime/test_variadic.py::test_spread_errors[fn add(a, b) {}\nadd([1, 2, 3]...)-RUN122]`
+- `unit/runtime/test_variadic.py::test_spread_errors[fn f(a, xs...) {}\nf(a = 1, [2]...)-RUN141]`
+- `unit/runtime/test_variadic.py::test_spread_errors[fn f(ns... : Short) {}\nvar ls = [1, 2]\nf(ls...)-ASN005]`
+- `unit/runtime/test_variadic.py::test_spread_errors[fn f(xs...) {}\nf("abc"...)-RUN156]`
+- `unit/runtime/test_variadic.py::test_spread_errors[fn f(xs...) {}\nf(5...)-RUN156]`
+- `unit/runtime/test_variadic.py::test_spread_errors[var xs = [1]\nvar y = xs...-SYN034]`
+- `unit/runtime/test_variadic.py::test_spread_expands_into_positional_arguments[show((7, 8)...)-[7, 8]]`
+- `unit/runtime/test_variadic.py::test_spread_expands_into_positional_arguments[show(1, xs..., 4)-[1, 2, 3, 4]]`
+- `unit/runtime/test_variadic.py::test_spread_expands_into_positional_arguments[show([]...)-[]]`
+- `unit/runtime/test_variadic.py::test_spread_expands_into_positional_arguments[show(cast_arr...)-[5, 6]]`
+- `unit/runtime/test_variadic.py::test_spread_expands_into_positional_arguments[show(xs..., xs...)-[2, 3, 2, 3]]`
+- `unit/runtime/test_variadic.py::test_spread_forwards_a_variadic_and_its_name_only_settings`
+- `unit/runtime/test_variadic.py::test_spread_works_for_every_kind_of_call[fn add(a, b) { return a + b }\nvar p = [2, 3]\nadd(p...)-5]`
+- `unit/runtime/test_variadic.py::test_spread_works_for_every_kind_of_call[struct P { var x = 0\nvar y = 0 }\nvar a = [4, 5]\nP(a...).y-5]`
+- `unit/runtime/test_variadic.py::test_spread_works_for_every_kind_of_call[var l = [1]\nvar args = [9, 0]\nl.push(args...)\nl-[9, 1]]`
+- `unit/runtime/test_variadic.py::test_spread_works_for_every_kind_of_call[var xs = [1, 2]\n__format("{}-{}", xs...)-"1-2"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_collects_into_a_typed_array[sum()-0]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_collects_into_a_typed_array[sum(1, 2, 3)-6]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(fs... : Function) { return fs.type }\nf(__writeln)-"List"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Double) { return xs }\nf(1.5, 2.0)-[1.5, 2.0]]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Long) { return xs.type }\nf(1)-"Array"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Long[]) { return xs }\nf([1], [2, 3])-[[1], [2, 3]]]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Short) { return xs[0].type }\nf(1, 2)-"Short"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : String) { return xs }\nf("a", "b")-["a", "b"]]`
+- `unit/runtime/test_variadic.py::test_untyped_variadic_can_be_reassigned_like_an_untyped_parameter`
+- `unit/runtime/test_variadic.py::test_untyped_variadic_collects_arguments_into_a_list[show()-[]]`
+- `unit/runtime/test_variadic.py::test_untyped_variadic_collects_arguments_into_a_list[show().type-"List"]`
+- `unit/runtime/test_variadic.py::test_untyped_variadic_collects_arguments_into_a_list[show(1)-[1]]`
+- `unit/runtime/test_variadic.py::test_untyped_variadic_collects_arguments_into_a_list[show(1, "two", 3.0, [4], none)-[1, "two", 3.0, [4], none]]`
+- `unit/runtime/test_variadic.py::test_untyped_variadic_collects_arguments_into_a_list[show(1, 2).length-2]`
+- `unit/runtime/test_variadic.py::test_variadic_arguments_are_copies`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(a, xs...) {}\nf(1, a = 2)-RUN143]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(a, xs...) {}\nf(a = 1, 2)-RUN141]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(n : Long, xs...) {}\nf()-RUN122]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Long) { xs = 5 }\nf(1)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Long) {}\nf(1, xs = 2)-RUN154]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Short) {}\nf(1, 100000)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Short) {}\nvar y = 5\nf(y)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : String) {}\nf("a", 1)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs...) {}\nf(xs = 1, 2)-RUN154]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs...) {}\nf(xs = [1])-RUN154]`
 
 ## RUN.structs — Struct definition, construction, fields
 
@@ -2023,6 +2132,12 @@ Implementation: `instances.StructDefinition` · status: implemented · classific
 - `regression/test_fixed_defects.py::test_r004_cyclic_struct_rendering_crashed[__writeln(p)]`
 - `regression/test_fixed_defects.py::test_r004_cyclic_struct_rendering_crashed[cast(p, String)]`
 - `regression/test_fixed_defects.py::test_r004_cyclic_struct_rendering_crashed[p]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[container C { var v = [0]\nfn set(a) { self.v = a } }\nvar x = [1]\nC::set(x)\nx[0] = 9\nC::v]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\ncontainer C { var v = [0] }\nC::v = x\nx[0] = 9\nC::v]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\ns.l[0] = 9\nx]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\nx[0] = 9\ns.l]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S(l = x)\nx[0] = 9\ns.l]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S(x)\nx[0] = 9\ns.l]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x : Long = 0 }\nP(x = "a")-ASN005]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x : Long = 0 }\nvar p = P()\np.x = "a"-ASN005]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nP()()-RUN152]`
@@ -2126,11 +2241,16 @@ Implementation: `interpreter.visit_TryCatchNode` · status: implemented · class
 
 ## RUN.copy — Copy semantics of collections and structs
 
-Implementation: `interpreter.py, instances.py` · status: implemented · classification: **known defective**
-Known defects: D002
+Implementation: `interpreter.py, instances.py` · status: implemented · classification: **fully tested**
 
 - `end_to_end/test_programs.py::test_program[bank_structs]`
 - `end_to_end/test_programs.py::test_program[bubble_sort]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[container C { var v = [0]\nfn set(a) { self.v = a } }\nvar x = [1]\nC::set(x)\nx[0] = 9\nC::v]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\ncontainer C { var v = [0] }\nC::v = x\nx[0] = 9\nC::v]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\ns.l[0] = 9\nx]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\nx[0] = 9\ns.l]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S(l = x)\nx[0] = 9\ns.l]`
+- `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S(x)\nx[0] = 9\ns.l]`
 - `stress/test_stress.py::test_deep_nested_list_building`
 - `unit/runtime/test_functions_structs.py::test_copy_semantics[fn f(x) { x.push(9) }\nvar a = [1]\nf(a)\na-[1]]`
 - `unit/runtime/test_functions_structs.py::test_copy_semantics[struct P { var x = 0 }\nvar p = P()\nvar q = p\nq.x = 5\np.x-5]`
@@ -2144,6 +2264,8 @@ Known defects: D002
 - `unit/runtime/test_functions_structs.py::test_lists_stored_in_fields_are_copies[var x = [1]\ncontainer C { var v = [0] }\nC::v = x\nx[0] = 9\nC::v]`
 - `unit/runtime/test_functions_structs.py::test_lists_stored_in_fields_are_copies[var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\nx[0] = 9\ns.l]`
 - `unit/runtime/test_functions_structs.py::test_lists_stored_in_fields_are_copies[var x = [1]\nstruct S { var l = [0] }\nvar s = S(l = x)\nx[0] = 9\ns.l]`
+- `unit/runtime/test_variadic.py::test_spread_elements_are_copied_into_the_callee`
+- `unit/runtime/test_variadic.py::test_variadic_arguments_are_copies`
 
 ## RUN.imports — Module loading, selective/circular/idempotent imports
 
@@ -2687,6 +2809,9 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[RUN151]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[RUN152]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[RUN153]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[RUN154]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[RUN155]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[RUN156]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SHD001]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN001]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN002]`
@@ -2785,6 +2910,9 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN095]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN096]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN097]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN098]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN099]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN100]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[WRN001]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[WRN002]`
 - `unit/diagnostics/test_errors.py::test_every_raised_code_is_in_the_catalog`
@@ -2889,6 +3017,9 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_message_template_formats[RUN151]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[RUN152]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[RUN153]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[RUN154]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[RUN155]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[RUN156]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SHD001]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN001]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN002]`
@@ -2987,6 +3118,9 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN095]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN096]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN097]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN098]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN099]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN100]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[WRN001]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[WRN002]`
 - `unit/diagnostics/test_errors.py::test_missing_context_falls_back_to_raw_template`
@@ -3019,11 +3153,16 @@ Implementation: `Errors/errors.py, Errors/format.py` · status: implemented · c
 
 Implementation: `StdLib/StdIO` · status: implemented · classification: **fully tested**
 
-- `integration/test_stdlib.py::test_stdio_print[print(["a", 1, true])-a1true\n]`
-- `integration/test_stdlib.py::test_stdio_print[print(["x"])-x\n]`
-- `integration/test_stdlib.py::test_stdio_print[print([1, 2, 3])-123\n]`
-- `integration/test_stdlib.py::test_stdio_print[print([])-]`
-- `integration/test_stdlib.py::test_stdio_print_requires_a_list`
+- `integration/test_stdlib.py::test_stdio_print[print("a", "b", sep = "-", end = "!\\n")-a-b!\n]`
+- `integration/test_stdlib.py::test_stdio_print[print("a", 1, true)-a1true\n]`
+- `integration/test_stdlib.py::test_stdio_print[print("a", end = "")-a]`
+- `integration/test_stdlib.py::test_stdio_print[print("x")-x\n]`
+- `integration/test_stdlib.py::test_stdio_print[print()-]`
+- `integration/test_stdlib.py::test_stdio_print[print(1, 2, 3)-123\n]`
+- `integration/test_stdlib.py::test_stdio_print[print(1, 2, 3, sep = ", ")-1, 2, 3\n]`
+- `integration/test_stdlib.py::test_stdio_print[print(5)-5\n]`
+- `integration/test_stdlib.py::test_stdio_print[print([1, 2])-[1, 2]\n]`
+- `integration/test_stdlib.py::test_stdio_print[var xs = [1, 2]\nprint(xs..., sep = "+")-1+2\n]`
 - `regression/test_fixed_defects.py::test_r013_stdlib_modules_did_not_load_or_misprinted`
 
 ## STD.math — StdMath/math.bsharp constants

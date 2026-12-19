@@ -17,7 +17,7 @@ current tree (`B_Sharp/ASTNodes/parser.py` unless noted).
 |---|---|---|---|
 | var_decl | `var_decl()` :848 | `VariableAssignNode` (:55), `MultiVariableAssignNode` (:75) | test_variables.py, test_variables.bsharp |
 | type / tuple_params | `_parse_type_after_base()` :724, `_parse_tuple_params()` :749, `_parse_array_suffix()` :823, `_read_slot_type()` :734 | token spelling (no node) | test_llvm_types.py, test_tuples.py |
-| fn_def / param | `fn_def()` :1988, `_param_default()` :1923 | `FunctionDefNode` (:274) | test_functions.bsharp, test_named_arguments.py |
+| fn_def / param | `fn_def()`, `_parse_param()` (variadic `name...`), `_param_default()` | `FunctionDefNode` (:274, `variadic_name`) | test_functions.bsharp, test_named_arguments.py, unit/runtime/test_variadic.py |
 | return_stmt | `return_statement()` :2284 | `ReturnNode` (:311) | test_syntax.py, test_functions.bsharp |
 | increment_stmt | `increment_or_decrement()` :1472 | `IncrementNode` (:220) | test_syntax.py (prefix/postfix) |
 | struct_def | `struct_def()` :2340 | `StructDefNode` (:446) | test_structures_comprehensive.py |
@@ -35,6 +35,7 @@ current tree (`B_Sharp/ASTNodes/parser.py` unless noted).
 | call/postfix | `call()` :1706 | below | Tests/ast/ |
 | call_suffix | `finish_call()` :1939 | `CallNode` (:288) | test_named_arguments.py |
 | argument (named) | `_call_argument()` :1899 | `CallNode.arg_names` | test_named_arguments.py |
+| argument spread `expr...` | `_call_argument()` / `_method_argument()` → `_spread()` | `SpreadNode` (nodes.py); expanded by `Interpreter._expand_spread` | unit/runtime/test_variadic.py |
 | index_suffix | `parse_index_or_slice()` :1794 | `IndexAccessNode` (:329), `SliceNode` (:337) | test_lists_arrays.bsharp, test_tuples.py |
 | dot_suffix | `call()` DOT branch :1723, `finish_method_call()` :1853 | `PropertyAccessNode` (:321), `MethodCallNode` (:354) | test_lists_arrays.bsharp |
 | dcolon_suffix | `call()` DCOLON branch (~:1753) | `ContainerAccessNode` (:486) | test_containers.py |
@@ -56,7 +57,8 @@ current tree (`B_Sharp/ASTNodes/parser.py` unless noted).
 | using_stmt | `import_module()` :432, `resolve_import_path()` :484 | `ImportNode` (:368) | test_imports.bsharp, test_module_timing.py |
 | jump_stmt | `statement()` :1212–1245 | `BreakNode` (:391), `ContinueNode` (:400), `PassNode` (:409) | test_control_flow.bsharp |
 | try_stmt | `try_statement()` :1036 | `TryCatchNode` (:434), `CatchNode` (:418) | test_try_catch_comprehensive.py |
-| preproc_ifver | `_check_version()` :281 | none (inclusion) / empty block | test_pragmas.py, StdLib ifver use |
+| preproc_cond (ifver/ifdef/ifndef/else) | `_conditional_block()`, `_skip_conditional_branch()`, `_is_defined()` | none (chosen branch's `StatementsNode`) / empty block | unit/parser/test_conditional_compilation.py, test_statements.py |
+| define_stmt | `_define()` (names on `Parser.defines` → `FileConfig.defines`); `-D` via `bsharp.py` → `caller_macros.set_command_line_defines` | empty `StatementsNode` | unit/parser/test_conditional_compilation.py |
 
 ## Lexer / frontend
 

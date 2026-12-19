@@ -7,7 +7,9 @@ the Interpreter and he Native LLVM/C Compiler Engine.
 
 from B_Sharp.lexer import Lexer
 from B_Sharp.ASTNodes.parser import Parser
-from B_Sharp.CodeExecution.caller_macros import preprocess_pragmas
+from dataclasses import replace
+
+from B_Sharp.CodeExecution.caller_macros import preprocess_pragmas, register_config
 
 
 class FrontendResult:
@@ -39,5 +41,11 @@ def parse_source(file_name: str, source_code: str) -> FrontendResult:
     ast = parser.parser()
     if ast.error:
         return FrontendResult(error=ast.error)
+
+    if parser.defines != file_cfg.defines:
+        # Record the file's `[#define]` names (REPL lines build on them).
+        # Committed only on success, so a failed REPL line defines nothing.
+        file_cfg = replace(file_cfg, defines=frozenset(parser.defines))
+        register_config(file_name, file_cfg)
 
     return FrontendResult(ast_root=ast.node, file_config=file_cfg)

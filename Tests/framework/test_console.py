@@ -14,6 +14,7 @@ import time
 import pytest
 
 from utilities import events, history
+from utilities.feature_inventory import FEATURES
 from utilities.harness import TESTS_ROOT
 from utilities.reports import clean_selection
 
@@ -169,14 +170,14 @@ def test_console_cli_run_report_history_diff(console_env):
 
     feat = bstest(env, "feature", "COMP.backend").stdout
     assert "PASS" in feat and "test_no_backend_code_in_the_implementation" in feat
-    assert "D001" in bstest(env, "defects").stdout
+    assert "D006" in bstest(env, "defects").stdout
     assert bstest(env, "history", "--clear").stdout.startswith("Deleted 2")
 
 
 @pytest.mark.bsharp_timeout(300)
 def test_console_runs_defect_reproductions(console_env):
     env, reports = console_env
-    result = bstest(env, "run", "--defect", "D001")
+    result = bstest(env, "run", "--defect", "D006")
     assert result.returncode == 0, result.stdout
     run = history.load_runs(reports)[-1]
     assert run["tests"]["xfailed"] >= 2 and run["tests"]["passed"] == 0
@@ -258,7 +259,8 @@ def test_tui_end_to_end(console_env):
     assert "outcome: passed" in snaps[12]
     assert "suites: compiler" in snaps[14]          # history row
     assert "first recorded run" in snaps[15]        # run details (no previous run)
-    assert "filter: all (90/90)" in snaps[17] and "LEX.int" in snaps[17]   # features list
+    n = len(FEATURES)
+    assert f"filter: all ({n}/{n})" in snaps[17] and "LEX.int" in snaps[17]   # features list
     assert "Navigation" in snaps[18]                # help
     assert "PASSED" in snaps[19] and "a run all" in snaps[19]   # back on the Dashboard
     runs = history.load_runs(reports)

@@ -15,7 +15,13 @@ from B_Sharp.builtins import BuiltinFunction, register_builtins
 from B_Sharp.CodeExecution.__predefined import (
     __match_macro_to_os as match_macro_to_os,
 )
-from B_Sharp.CodeExecution.caller_macros import FileConfig, DEFAULT_CONFIG
+from B_Sharp.CodeExecution.caller_macros import (
+    DEFAULT_CONFIG,
+    FileConfig,
+    builtin_defines,
+    command_line_defines,
+    is_builtin_define_name,
+)
 
 MAX_PARSE_DEPTH = 350
 _RECERSION_HEADROOM_LIMIT = 8000
@@ -94,6 +100,11 @@ class Parser:
         self.current_token = None
         self.depth = 0
         self._block_depth = 0
+        # Bodies (block(), try, container) entered; `[#define]` is only
+        # legal at depth 0. Conditional blocks do not count.
+        self._scope_depth = 0
+        # `[#define]` names of this file (a REPL session carries them over).
+        self.defines = set(getattr(self.file_config, "defines", ()))
         self.forward()
 
     def forward(self):
@@ -263,8 +274,8 @@ class Parser:
         elif tok.type == TOKEN_KEYWORD and tok.value == "inf":
             return self._infinity_value()
 
-        elif tok.type == TOKEN_PREPROC and tok.value == "ifver":
-            return self._check_version()
+        elif tok.type == TOKEN_PREPROC and tok.value in self._CONDITIONAL_DIRECTIVES:
+            return self._conditional_block()
 
         return res.failure(
             B_SharpSyntaxError(
@@ -274,82 +285,186 @@ class Parser:
             )
         )
 
-    def _check_version(self):
+    # Directives that open a conditional block, closed by `[#endif]`.
+    _CONDITIONAL_DIRECTIVES = ("ifver", "ifdef", "ifndef")
+
+    def _is_defined(self, name):
+        """True when `[#ifdef] name` holds: defined by this file, by `-D`
+        on the command line, or built in (`__BSHARP`, the host OS)."""
+        return (
+            name in self.defines
+            or name in command_line_defines()
+            or name in builtin_defines()
+        )
+
+    def _at_preproc(self, *values):
+        return (
+            self.current_token.type == TOKEN_PREPROC
+            and self.current_token.value in values
+        )
+
+    def _conditional_block(self):
+        """Parses `[#ifver] OS` / `[#ifdef] NAME` / `[#ifndef] NAME` ...
+        [ `[#else]` ... ] `[#endif]`.
+
+        Resolved while parsing: the chosen branch's statements are returned
+        (as one StatementsNode) and the other branch is skipped token by
+        token, so it never becomes code.
+        """
         res = ParserResults()
+        directive = self.current_token.value
         pos_start = self.current_token.pos_start.copy()
 
         res.register_forward()
         self.forward()
 
-        if self.current_token.type != TOKEN_PREDEFINED:
+        if directive == "ifver":
+            if self.current_token.type != TOKEN_PREDEFINED:
+                return res.failure(
+                    B_SharpSyntaxError(
+                        self.current_token.pos_start,
+                        self.current_token.pos_end,
+                        "SYN007",
+                    )
+                )
+            condition = match_macro_to_os(self.current_token.value)
+        else:
+            if self.current_token.type not in (TOKEN_IDENTIFIER, TOKEN_PREDEFINED):
+                return res.failure(
+                    B_SharpSyntaxError(
+                        self.current_token.pos_start,
+                        self.current_token.pos_end,
+                        "SYN101",
+                        {"directive": directive},
+                    )
+                )
+            condition = self._is_defined(self.current_token.value)
+            if directive == "ifndef":
+                condition = not condition
+
+        res.register_forward()
+        self.forward()
+
+        if condition:
+            body = res.register(self.statements())
+            if res.error:
+                return res
+            if self._at_preproc("else"):
+                res.register_forward()
+                self.forward()
+                err = self._skip_conditional_branch(res, pos_start, allow_else=False)
+                if err:
+                    return res.failure(err)
+            elif not self._at_preproc("endif"):
+                # The block is never closed: an unterminated conditional
+                # block is a syntax error, not a silently accepted construct.
+                return res.failure(
+                    B_SharpSyntaxError(
+                        pos_start, self.current_token.pos_end, "SYN093"
+                    )
+                )
+            res.register_forward()
+            self.forward()  # consume [#endif]
+            return res.success(body)
+
+        err = self._skip_conditional_branch(res, pos_start, allow_else=True)
+        if err:
+            return res.failure(err)
+        if not self._at_preproc("else"):
+            res.register_forward()
+            self.forward()  # consume [#endif]
+            return res.success(StatementsNode([]))
+
+        res.register_forward()
+        self.forward()  # consume [#else]
+        body = res.register(self.statements())
+        if res.error:
+            return res
+        if self._at_preproc("else"):
+            return res.failure(
+                B_SharpSyntaxError(
+                    self.current_token.pos_start, self.current_token.pos_end, "SYN104"
+                )
+            )
+        if not self._at_preproc("endif"):
+            return res.failure(
+                B_SharpSyntaxError(pos_start, self.current_token.pos_end, "SYN093")
+            )
+        res.register_forward()
+        self.forward()  # consume [#endif]
+        return res.success(body)
+
+    def _skip_conditional_branch(self, res, pos_start, allow_else):
+        """Skips tokens up to this block's `[#endif]` (or its `[#else]`
+        when allow_else), tracking nested conditional blocks so an inner
+        `[#endif]` does not close this one. Leaves the stopping directive
+        as the current token; returns an error or None."""
+        nested = 0
+        while True:
+            tok = self.current_token
+            if tok.type == TOKEN_EOF:
+                return B_SharpSyntaxError(pos_start, tok.pos_end, "SYN093")
+            if tok.type == TOKEN_PREPROC:
+                if tok.value in self._CONDITIONAL_DIRECTIVES:
+                    nested += 1
+                elif tok.value == "endif":
+                    if nested == 0:
+                        return None
+                    nested -= 1
+                elif tok.value == "else" and nested == 0:
+                    if allow_else:
+                        return None
+                    return B_SharpSyntaxError(tok.pos_start, tok.pos_end, "SYN104")
+            res.register_forward()
+            self.forward()
+
+    def _define(self):
+        """Parses `[#define] NAME`: from here to the end of this file,
+        `[#ifdef] NAME` holds. It declares no variable and does nothing at
+        run time; only allowed at the top level of a file (conditional
+        blocks are transparent)."""
+        res = ParserResults()
+        define_tok = self.current_token
+        res.register_forward()
+        self.forward()
+
+        if self._scope_depth > 0:
+            return res.failure(
+                B_SharpSyntaxError(define_tok.pos_start, define_tok.pos_end, "SYN102")
+            )
+        if self.current_token.type not in (TOKEN_IDENTIFIER, TOKEN_PREDEFINED):
             return res.failure(
                 B_SharpSyntaxError(
                     self.current_token.pos_start,
                     self.current_token.pos_end,
-                    "SYN007",
+                    "SYN101",
+                    {"directive": "define"},
                 )
             )
-
-        macro_tok = self.current_token
+        name_tok = self.current_token
+        if is_builtin_define_name(name_tok.value):
+            return res.failure(
+                B_SharpSyntaxError(
+                    name_tok.pos_start,
+                    name_tok.pos_end,
+                    "SYN105",
+                    {"name": name_tok.value},
+                )
+            )
         res.register_forward()
         self.forward()
-
-        matched = match_macro_to_os(macro_tok.value)
-
-        if matched:
-            body = res.register(self.statements())
-            if res.error:
-                return res
-
-            if (
-                self.current_token.type == TOKEN_PREPROC
-                and self.current_token.value == "endif"
-            ):
-                res.register_forward()
-                self.forward()
-            else:
-                # The block is never closed: an unterminated '[#ifver]'
-                # block is a syntax error, not a silently accepted
-                # construct.
-                return res.failure(
-                    B_SharpSyntaxError(
-                        pos_start,
-                        self.current_token.pos_end,
-                        "SYN093",
-                    )
+        if self.current_token.type not in (TOKEN_NEWLINE, TOKEN_SEMICOLON, TOKEN_EOF):
+            # Names only: a define never carries a value or replacement text.
+            return res.failure(
+                B_SharpSyntaxError(
+                    self.current_token.pos_start,
+                    self.current_token.pos_end,
+                    "SYN106",
+                    {"name": name_tok.value},
                 )
-
-            return res.success(body)
-        else:
-            # Skip the block, tracking nested conditional blocks so an
-            # inner '[#endif]' does not close this one.
-            nested = 0
-            while not (
-                self.current_token.type == TOKEN_PREPROC
-                and self.current_token.value == "endif"
-                and nested == 0
-            ):
-                if self.current_token.type == TOKEN_PREPROC:
-                    if self.current_token.value in ("ifver", "ifdef"):
-                        nested += 1
-                    elif self.current_token.value == "endif":
-                        nested -= 1
-                if self.current_token.type == TOKEN_EOF:
-                    return res.failure(
-                        B_SharpSyntaxError(
-                            pos_start,
-                            self.current_token.pos_end,
-                            "SYN093",
-                        )
-                    )
-                res.register_forward()
-                self.forward()
-
-            # Consume [#endif]
-            res.register_forward()
-            self.forward()
-
-            return res.success(StatementsNode([]))
+            )
+        self.defines.add(name_tok.value)
+        return res.success(StatementsNode([]))
 
     def _cast_expression(self, res, cast_tok):
         """Parses the `cast(value, Type)` conversion form.
@@ -1084,9 +1199,24 @@ class Parser:
                 )
             )
 
-        body_node = res.register(self.statements())
+        self._scope_depth += 1
+        try:
+            body_node = res.register(self.statements())
+        finally:
+            self._scope_depth -= 1
         if res.error:
             return res
+
+        # A missing '}' is reported before emptiness, so an unterminated
+        # `try {` is not misreported as an empty block (D007).
+        if self.current_token.type != TOKEN_RCURLY:
+            return res.failure(
+                B_SharpSyntaxError(
+                    self.current_token.pos_start,
+                    self.current_token.pos_end,
+                    "SYN026",
+                )
+            )
 
         if not body_node.statement_nodes:
             return res.failure(
@@ -1094,15 +1224,6 @@ class Parser:
                     pos_start,
                     self.current_token.pos_end,
                     "SYN025",
-                )
-            )
-
-        if self.current_token.type != TOKEN_RCURLY:
-            return res.failure(
-                B_SharpSyntaxError(
-                    self.current_token.pos_start,
-                    self.current_token.pos_end,
-                    "SYN026",
                 )
             )
 
@@ -1222,9 +1343,6 @@ class Parser:
             TryCatchNode(pos_start, final_pos_end, body_node, catch_nodes)
         )
 
-    def _pass(self):
-        print("Hi")
-
     def statement(self):
         res = ParserResults()
 
@@ -1240,10 +1358,19 @@ class Parser:
             )
 
         if self.current_token.type == TOKEN_PREPROC:
-            if self.current_token.value == "ifver":
-                return self._check_version()
-            elif self.current_token.value == "ifdef":
-                return self._pass()
+            if self.current_token.value in self._CONDITIONAL_DIRECTIVES:
+                return self._conditional_block()
+            if self.current_token.value == "define":
+                return self._define()
+            if self.current_token.value in ("else", "endif"):
+                return res.failure(
+                    B_SharpSyntaxError(
+                        self.current_token.pos_start,
+                        self.current_token.pos_end,
+                        "SYN103",
+                        {"directive": self.current_token.value},
+                    )
+                )
             return res.failure(
                 B_SharpSyntaxError(
                     self.current_token.pos_start,
@@ -1369,10 +1496,7 @@ class Parser:
         if self.current_token.type in (TOKEN_EOF, TOKEN_RCURLY):
             return res.success(StatementsNode([]))
 
-        if (
-            self.current_token.type == TOKEN_PREPROC
-            and self.current_token.value == "endif"
-        ):
+        if self._at_preproc("endif", "else"):
             return res.success(StatementsNode([]))
 
         stmt = res.register(self.statement())
@@ -1390,12 +1514,9 @@ class Parser:
             if self.current_token.type in (TOKEN_EOF, TOKEN_RCURLY):
                 break
 
-            # `[#endif]` closes an enclosing `[#ifver]` block; leave it
-            # for _check_version() to consume.
-            if (
-                self.current_token.type == TOKEN_PREPROC
-                and self.current_token.value == "endif"
-            ):
+            # `[#else]` / `[#endif]` belong to an enclosing conditional
+            # block; leave them for _conditional_block() to consume.
+            if self._at_preproc("endif", "else"):
                 break
 
             if newline_count == 0:
@@ -1423,6 +1544,16 @@ class Parser:
                     self.current_token.pos_start,
                     self.current_token.pos_end,
                     "SYN033",
+                )
+            )
+        if not res.error and self._at_preproc("endif", "else"):
+            # A closing directive with no open conditional block.
+            return res.failure(
+                B_SharpSyntaxError(
+                    self.current_token.pos_start,
+                    self.current_token.pos_end,
+                    "SYN103",
+                    {"directive": self.current_token.value},
                 )
             )
         if not res.error and self.current_token.type != TOKEN_EOF:
@@ -1459,10 +1590,12 @@ class Parser:
         self.forward()
 
         self._block_depth += 1
+        self._scope_depth += 1
         try:
             statements_node = res.register(self.statements())
         finally:
             self._block_depth -= 1
+            self._scope_depth -= 1
         if res.error:
             return res
 
@@ -1882,7 +2015,7 @@ class Parser:
                 MethodCallNode(object_node, method_name_tok, arg_nodes, rparen_pos)
             )
 
-        arg_nodes.append(res.register(self.expression()))
+        arg_nodes.append(self._method_argument(res))
         if res.error:
             return res
 
@@ -1890,7 +2023,7 @@ class Parser:
             res.register_forward()
             self.forward()
             self._skip_newlines(res)
-            arg_nodes.append(res.register(self.expression()))
+            arg_nodes.append(self._method_argument(res))
             if res.error:
                 return res
 
@@ -1934,7 +2067,36 @@ class Parser:
         value_node = res.register(self.expression())
         if res.error:
             return None, None
+        if self.current_token.type == TOKEN_ELLIPSIS:
+            if name_tok is not None:
+                # A named argument binds exactly one value.
+                res.failure(
+                    B_SharpSyntaxError(
+                        self.current_token.pos_start,
+                        self.current_token.pos_end,
+                        "SYN100",
+                        {"name": name_tok.value},
+                    )
+                )
+                return None, None
+            value_node = self._spread(res, value_node)
         return name_tok, value_node
+
+    def _spread(self, res, value_node):
+        """Wraps an argument followed by `...` in a SpreadNode."""
+        ellipsis_tok = self.current_token
+        res.register_forward()
+        self.forward()
+        return SpreadNode(value_node, ellipsis_tok)
+
+    def _method_argument(self, res):
+        """Parses one method-call argument: `value` or `value...`."""
+        value_node = res.register(self.expression())
+        if res.error:
+            return None
+        if self.current_token.type == TOKEN_ELLIPSIS:
+            value_node = self._spread(res, value_node)
+        return value_node
 
     def _param_default(self, res):
         """Parses an optional `= <expression>` parameter default.
@@ -2001,6 +2163,123 @@ class Parser:
             CallNode(node_to_call, arg_nodes, arg_names, pos_end=rparen_pos)
         )
 
+    def _parse_param(self, res, func_name_tok, seen_param_names, not_identifier_code):
+        """Parses one parameter: `name [...] [: type] [= default]`.
+
+        Returns (name_tok, type_tok, default_node, is_variadic); on failure
+        the error is left in `res` (and None is returned). `name...`
+        declares a variadic parameter: it collects every remaining
+        positional argument into a List (a `T[]` when typed `: T`, where
+        the type names each argument).
+        """
+        if self.current_token.type != TOKEN_IDENTIFIER:
+            res.failure(
+                B_SharpSyntaxError(
+                    self.current_token.pos_start,
+                    self.current_token.pos_end,
+                    not_identifier_code,
+                )
+            )
+            return None
+
+        param_name = self.current_token
+        res.register_forward()
+        self.forward()
+
+        is_variadic = False
+        if self.current_token.type == TOKEN_ELLIPSIS:
+            is_variadic = True
+            res.register_forward()
+            self.forward()
+
+        param_type = None
+        if self.current_token.type == TOKEN_COLON:
+            res.register_forward()
+            self.forward()
+            if self.current_token.type in (TOKEN_KEYWORD, TOKEN_IDENTIFIER):
+                param_type = self.current_token
+                res.register_forward()
+                self.forward()
+                param_type, err = self._parse_type_after_base(param_type)
+                if err:
+                    res.failure(err)
+                    return None
+                if resolve_type(param_type.value) is None:
+                    res.failure(
+                        B_SharpSyntaxError(
+                            param_type.pos_start,
+                            param_type.pos_end,
+                            "SYN018",
+                            {"type_name": param_type.value},
+                        )
+                    )
+                    return None
+            else:
+                res.failure(
+                    B_SharpSyntaxError(
+                        self.current_token.pos_start,
+                        self.current_token.pos_end,
+                        "SYN061",
+                    )
+                )
+                return None
+
+        # Enforce mode demands parameter annotations; a variadic is exempt,
+        # since B# has no "any" type for a heterogeneous `values...`.
+        if self.file_config.enforce_types and param_type is None and not is_variadic:
+            res.failure(
+                B_SharpSyntaxError(
+                    param_name.pos_start,
+                    param_name.pos_end,
+                    "SYN076",
+                    {"param": param_name.value, "func": func_name_tok.value},
+                )
+            )
+            return None
+
+        if is_variadic and self.current_token.type == TOKEN_EQUAL:
+            # With no arguments a variadic is simply empty.
+            res.failure(
+                B_SharpSyntaxError(
+                    self.current_token.pos_start,
+                    self.current_token.pos_end,
+                    "SYN099",
+                    {"param": param_name.value},
+                )
+            )
+            return None
+
+        param_default = self._param_default(res)
+        if res.error:
+            return None
+
+        if param_name.value in seen_param_names:
+            if param_name.value == func_name_tok.value:
+                res.failure(
+                    ShadowingError(
+                        param_name.pos_start,
+                        param_name.pos_end,
+                        param_name.value,
+                        func_name_tok.value,
+                    )
+                )
+                return None
+            res.failure(
+                B_SharpSyntaxError(
+                    param_name.pos_start,
+                    param_name.pos_end,
+                    "SYN062",
+                    {
+                        "param_name": param_name.value,
+                        "func_name": func_name_tok.value,
+                    },
+                )
+            )
+            return None
+        seen_param_names.add(param_name.value)
+
+        return param_name, param_type, param_default, is_variadic
+
     def fn_def(self):
         res = ParserResults()
 
@@ -2054,6 +2333,7 @@ class Parser:
         self.forward()
         arg_nodes = []
         seen_param_names = {var_name_tok.value}
+        variadic_name = None
 
         self._skip_newlines(res)
 
@@ -2061,170 +2341,39 @@ class Parser:
             res.register_forward()
             self.forward()
         else:
-            if self.current_token.type != TOKEN_IDENTIFIER:
-                return res.failure(
-                    B_SharpSyntaxError(
-                        self.current_token.pos_start,
-                        self.current_token.pos_end,
-                        "SYN060",
-                    )
-                )
-
-            param_name = self.current_token
-            res.register_forward()
-            self.forward()
-
-            param_type = None
-            if self.current_token.type == TOKEN_COLON:
-                res.register_forward()
-                self.forward()
-                if self.current_token.type in (TOKEN_KEYWORD, TOKEN_IDENTIFIER):
-                    param_type = self.current_token
-                    res.register_forward()
-                    self.forward()
-                    param_type, err = self._parse_type_after_base(param_type)
-                    if err:
-                        return res.failure(err)
-                    if resolve_type(param_type.value) is None:
-                        return res.failure(
-                            B_SharpSyntaxError(
-                                param_type.pos_start,
-                                param_type.pos_end,
-                                "SYN018",
-                                {"type_name": param_type.value},
-                            )
-                        )
-                else:
-                    return res.failure(
-                        B_SharpSyntaxError(
-                            self.current_token.pos_start,
-                            self.current_token.pos_end,
-                            "SYN061",
-                        )
-                    )
-
-            if self.file_config.enforce_types and param_type is None:
-                return res.failure(
-                    B_SharpSyntaxError(
-                        param_name.pos_start,
-                        param_name.pos_end,
-                        "SYN076",
-                        {"param": param_name.value, "func": var_name_tok.value},
-                    )
-                )
-
-            param_default = self._param_default(res)
+            param = self._parse_param(
+                res, var_name_tok, seen_param_names, "SYN060"
+            )
             if res.error:
                 return res
-
-            arg_nodes.append((param_name, param_type, param_default))
-            if param_name.value in seen_param_names:
-                if param_name.value == var_name_tok.value:
-                    return res.failure(
-                        ShadowingError(
-                            param_name.pos_start,
-                            param_name.pos_end,
-                            param_name.value,
-                            var_name_tok.value,
-                        )
-                    )
-                return res.failure(
-                    B_SharpSyntaxError(
-                        param_name.pos_start,
-                        param_name.pos_end,
-                        "SYN062",
-                        {
-                            "param_name": param_name.value,
-                            "func_name": var_name_tok.value,
-                        },
-                    )
-                )
-            seen_param_names.add(param_name.value)
+            arg_nodes.append(param[:3])
+            if param[3]:
+                variadic_name = param[0].value
 
             while self.current_token.type == TOKEN_COMMA:
                 res.register_forward()
                 self.forward()
                 self._skip_newlines(res)
 
-                if self.current_token.type != TOKEN_IDENTIFIER:
-                    return res.failure(
-                        B_SharpSyntaxError(
-                            self.current_token.pos_start,
-                            self.current_token.pos_end,
-                            "SYN063",
-                        )
-                    )
-
-                param_name = self.current_token
-                res.register_forward()
-                self.forward()
-
-                param_type = None
-                if self.current_token.type == TOKEN_COLON:
-                    res.register_forward()
-                    self.forward()
-                    if self.current_token.type in (TOKEN_KEYWORD, TOKEN_IDENTIFIER):
-                        param_type = self.current_token
-                        res.register_forward()
-                        self.forward()
-                        param_type, err = self._parse_type_after_base(param_type)
-                        if err:
-                            return res.failure(err)
-                        if resolve_type(param_type.value) is None:
-                            return res.failure(
-                                B_SharpSyntaxError(
-                                    param_type.pos_start,
-                                    param_type.pos_end,
-                                    "SYN018",
-                                    {"type_name": param_type.value},
-                                )
-                            )
-                    else:
-                        return res.failure(
-                            B_SharpSyntaxError(
-                                self.current_token.pos_start,
-                                self.current_token.pos_end,
-                                "SYN061",
-                            )
-                        )
-
-                if self.file_config.enforce_types and param_type is None:
-                    return res.failure(
-                        B_SharpSyntaxError(
-                            param_name.pos_start,
-                            param_name.pos_end,
-                            "SYN076",
-                            {"param": param_name.value, "func": var_name_tok.value},
-                        )
-                    )
-
-                param_default = self._param_default(res)
+                # Parameters after a variadic are name-only: it takes every
+                # remaining positional argument.
+                param = self._parse_param(
+                    res, var_name_tok, seen_param_names, "SYN063"
+                )
                 if res.error:
                     return res
-
-                arg_nodes.append((param_name, param_type, param_default))
-                if param_name.value in seen_param_names:
-                    if param_name.value == var_name_tok.value:
-                        return res.failure(
-                            ShadowingError(
-                                param_name.pos_start,
-                                param_name.pos_end,
-                                param_name.value,
-                                var_name_tok.value,
-                            )
-                        )
+                if param[3] and variadic_name is not None:
                     return res.failure(
                         B_SharpSyntaxError(
-                            param_name.pos_start,
-                            param_name.pos_end,
-                            "SYN062",
-                            {
-                                "param_name": param_name.value,
-                                "func_name": var_name_tok.value,
-                            },
+                            param[0].pos_start,
+                            param[0].pos_end,
+                            "SYN098",
+                            {"param": variadic_name, "func": var_name_tok.value},
                         )
                     )
-                seen_param_names.add(param_name.value)
+                arg_nodes.append(param[:3])
+                if param[3]:
+                    variadic_name = param[0].value
 
             self._skip_newlines(res)
 
@@ -2294,7 +2443,13 @@ class Parser:
             return res
 
         return res.success(
-            FunctionDefNode(var_name_tok, arg_nodes, return_type_tok, body_node)
+            FunctionDefNode(
+                var_name_tok,
+                arg_nodes,
+                return_type_tok,
+                body_node,
+                variadic_name=variadic_name,
+            )
         )
 
     def return_statement(self):
@@ -2570,7 +2725,11 @@ class Parser:
                     )
                 )
 
-            stmt = res.register(self.statement())
+            self._scope_depth += 1
+            try:
+                stmt = res.register(self.statement())
+            finally:
+                self._scope_depth -= 1
             if res.error:
                 return res
             member_nodes.append(stmt)

@@ -38,10 +38,20 @@ def test_elementwise_errors(src, code):
     expect_error(src, code)
 
 
-@pytest.mark.defect("D005")
-@pytest.mark.parametrize("src", ["[true] * 2", "[none] / 2", '-[1, "a"]', '[1, "a"] / 2'])
-def test_elementwise_reports_unsupported_elements(src):
-    expect_error(src, "RUN099")
+@feature("RUN.lists")
+@pytest.mark.parametrize(
+    "src, code",
+    [
+        ("[true] * 2", "RUN099"),
+        ("[none] / 2", "RUN099"),
+        ('[1, "a"] / 2', "RUN099"),
+        # Negation reports what negating the bare element reports (-"a").
+        ('-[1, "a"]', "RUN003"),
+        ("-[1, [2, true]]", "RUN003"),
+    ],
+)
+def test_elementwise_reports_unsupported_elements(src, code):
+    expect_error(src, code)
 
 
 # ------------------------------------------------------------ typed arrays

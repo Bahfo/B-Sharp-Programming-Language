@@ -152,8 +152,8 @@ def test_r013_stdlib_modules_did_not_load_or_misprinted():
     std = REPO_ROOT / "StdLib"
     assert run(f'using "{std}/StdMath/math.bsharp"\nM_PIl').ok
     assert run(f'using "{std}/StdFortran/f90.bsharp"\n1').ok
-    # was: print([1, 2, 3]) wrote "123\n3"
-    expect_stdout(f'using "{std}/StdIO/stdi.bsharp"\nprint([1, 2, 3])', "123\n")
+    # was: print([1, 2, 3]) wrote "123\n3" (print is variadic since 2026-12-19)
+    expect_stdout(f'using "{std}/StdIO/stdi.bsharp"\nprint(1, 2, 3)', "123\n")
 
 
 @feature("SDK.templates")
@@ -221,3 +221,108 @@ def test_r025_auto_numbered_placeholders_were_ignored():
 def test_r026_deep_recursion_depth_not_reduced_by_guard():
     # the nesting guard must not lower the reachable recursion depth
     expect_value("fn f(n) { if n == 0 then return 0\nreturn f(n - 1) }\nf(499)", "0")
+
+
+# ------------------------------------------------------------ known defects fixed 2026-12-19
+# R030-R033 retire known defects D002, D004, D005 and D007.
+
+
+@feature("RUN.copy", "RUN.structs")
+@pytest.mark.parametrize(
+    "src",
+    [
+        "var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\nx[0] = 9\ns.l",
+        "var x = [1]\nstruct S { var l = [0] }\nvar s = S(l = x)\nx[0] = 9\ns.l",
+        "var x = [1]\nstruct S { var l = [0] }\nvar s = S(x)\nx[0] = 9\ns.l",
+        "var x = [1]\ncontainer C { var v = [0] }\nC::v = x\nx[0] = 9\nC::v",
+        "container C { var v = [0]\nfn set(a) { self.v = a } }\nvar x = [1]\nC::set(x)\nx[0] = 9\nC::v",
+        # and the other direction: mutating the field leaves the source alone
+        "var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\ns.l[0] = 9\nx",
+    ],
+)
+def test_r030_lists_stored_in_fields_aliased_the_source(src):
+    # was D002: the field shared the list, so mutating x changed it ([9])
+    expect_value(src, "[1]")
+
+
+@feature("PAR.unary")
+@pytest.mark.parametrize("src", ['+"a"', "+true", "+none"])
+def test_r031_unary_plus_accepted_non_numbers(src):
+    # was D004: +"a" evaluated to "a" while -"a" was RUN003
+    expect_error(src, "RUN003")
+
+
+@feature("PAR.unary")
+@pytest.mark.parametrize(
+    "src, value", [("+5", "5"), ("+2.5", "2.5"), ("+inf", "inf"), ("+[1, 2]", "[1, 2]")]
+)
+def test_r031_unary_plus_still_accepts_numbers_and_lists(src, value):
+    expect_value(src, value)
+
+
+@feature("RUN.lists")
+@pytest.mark.parametrize(
+    "src, code",
+    [
+        ("[true] * 2", "RUN099"),
+        ("[none] / 2", "RUN099"),
+        ('[1, "a"] / 2', "RUN099"),
+        ('[1, 2] * [3, true]', "RUN099"),
+        ('-[1, "a"]', "RUN003"),
+    ],
+)
+def test_r032_elementwise_ops_kept_unsupported_elements(src, code):
+    # was D005: [true] * 2 -> [true], -[1, "a"] -> [-1, "a"], no error
+    expect_error(src, code)
+
+
+@feature("RUN.lists", "PAR.unary")
+@pytest.mark.parametrize(
+    "src, value",
+    [
+        ("-[inf, 2]", "[-inf, -2]"),  # inf used to be silently kept un-negated
+        ("-[1, [2, 3]]", "[-1, [-2, -3]]"),
+        ("var a : Double[] = [1.5, 2.0]\n(-a).type", '"Array"'),
+        ('[1, 2] * ["a", "b"]', '["a", "bb"]'),
+    ],
+)
+def test_r032_elementwise_ops_on_valid_elements_unchanged(src, value):
+    expect_value(src, value)
+
+
+@feature("PAR.try")
+@pytest.mark.parametrize(
+    "src, code",
+    [("try {", "SYN026"), ("try {\n", "SYN026"), ("try { }", "SYN025"), ("try {\n}", "SYN025")],
+)
+def test_r033_unterminated_try_was_called_empty(src, code):
+    # was D007: `try {` at end of input reported SYN025 (empty block)
+    expect_error(src, code)
+
+
+@feature("LEX.ellipsis")
+@pytest.mark.parametrize(
+    "src, value",
+    [
+        ("fn f(xs...) { return xs }\nf(1, 2)", "[1, 2]"),
+        ("var x = [1, 2, 3, 4]\nx[1..3]", "[2, 3]"),  # slices keep '..'
+    ],
+)
+def test_r034_ellipsis_never_lexed(src, value):
+    # was D003: '...' lexed as DOTDOT, DOT (`peek(2)` compared one char
+    # with ".."), so variadic parameters could not be parsed
+    expect_value(src, value)
+
+
+@feature("PAR.ifdef")
+@pytest.mark.parametrize(
+    "src, outcome",
+    [("[#ifdef] X\n1\n[#endif]\n2", "2"), ("[#ifdef]", "SYN101")],
+)
+def test_r035_ifdef_crashed_the_parser(src, outcome):
+    # was D001: Parser._pass() was a stub (printed "Hi", returned None),
+    # so [#ifdef] crashed with AttributeError instead of a B# result
+    if outcome.startswith("SYN"):
+        expect_error(src, outcome)
+    else:
+        expect_value(src, outcome)

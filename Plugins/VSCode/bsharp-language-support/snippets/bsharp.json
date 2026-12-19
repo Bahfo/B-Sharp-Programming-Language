@@ -389,15 +389,25 @@
     "body": ["[#ifver] ${1|__GNU_LINUX,__NT_KERNEL,__DARWIN|}", "${0}", "[#endif]"],
     "description": "B# platform-conditional block"
   },
-  "B# [#ifdef]": {
+  "B# [#ifdef] block": {
     "prefix": ["[#ifdef", "[#ifdef]"],
-    "body": "[#ifdef] ${1:name}",
-    "description": "B# predefined macro"
+    "body": ["[#ifdef] ${1:NAME}", "${0}", "[#endif]"],
+    "description": "B# conditional block: kept when NAME is defined ([#define], -D NAME, or built in)"
+  },
+  "B# [#ifndef] block": {
+    "prefix": ["[#ifndef", "[#ifndef]"],
+    "body": ["[#ifndef] ${1:NAME}", "${0}", "[#endif]"],
+    "description": "B# conditional block: kept when NAME is not defined"
+  },
+  "B# [#else]": {
+    "prefix": ["[#else", "[#else]"],
+    "body": "[#else]",
+    "description": "B# conditional block: the other branch (at most one per block)"
   },
   "B# [#define]": {
     "prefix": ["[#define", "[#define]"],
-    "body": "[#define] ${1:name} ${2:value}",
-    "description": "B# predefined macro"
+    "body": "[#define] ${1:NAME}",
+    "description": "B# define NAME for [#ifdef] from this line to the end of the file (top level, name only)"
   },
   "B# [#endif]": {
     "prefix": ["[#endif", "[#endif]"],

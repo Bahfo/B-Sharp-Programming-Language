@@ -15,18 +15,18 @@ def use(module, body):
 @feature("STD.stdio")
 @pytest.mark.parametrize(
     "call, out",
-    [("print([1, 2, 3])", "123\n"), ('print(["x"])', "x\n"), ("print([])", ""),
-     ('print(["a", 1, true])', "a1true\n")],
+    [("print(1, 2, 3)", "123\n"), ('print("x")', "x\n"), ("print()", ""),
+     ('print("a", 1, true)', "a1true\n"), ("print(5)", "5\n"),
+     # print is variadic: a list argument is one value, printed whole
+     ("print([1, 2])", "[1, 2]\n"),
+     ('print(1, 2, 3, sep = ", ")', "1, 2, 3\n"), ('print("a", end = "")', "a"),
+     ('print("a", "b", sep = "-", end = "!\\n")', "a-b!\n"),
+     ('var xs = [1, 2]\nprint(xs..., sep = "+")', "1+2\n")],
 )
 def test_stdio_print(call, out):
     outcome = use("StdIO/stdi.bsharp", call)
     assert outcome.ok, outcome.describe()
     assert outcome.stdout == out
-
-
-@feature("STD.stdio")
-def test_stdio_print_requires_a_list():
-    assert use("StdIO/stdi.bsharp", "print(5)").error_code == "ASN005"
 
 
 @feature("STD.math")

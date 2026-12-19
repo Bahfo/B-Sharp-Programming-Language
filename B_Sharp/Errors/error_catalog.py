@@ -512,8 +512,8 @@ ERROR_CATALOG = {
     },
     "SYN093": {
         "name": "Syntax Error",
-        "message": "Unterminated '[#ifver]' block: missing '[#endif]'",
-        "hint": "Close every '[#ifver]' block with a matching '[#endif]'",
+        "message": "Unterminated conditional block: missing '[#endif]'",
+        "hint": "Close every '[#ifver]', '[#ifdef]' or '[#ifndef]' block with a matching '[#endif]'",
     },
     "SYN094": {
         "name": "Syntax Error",
@@ -533,7 +533,52 @@ ERROR_CATALOG = {
     "SYN097": {
         "name": "Syntax Error",
         "message": "Unknown preprocessor directive '{name}'.",
-        "hint": "Supported directives: ifver, endif.",
+        "hint": "Supported directives: ifver, ifdef, ifndef, else, endif, define.",
+    },
+    "SYN098": {
+        "name": "Syntax Error",
+        "message": "Function '{func}' already has a variadic parameter '{param}...'",
+        "hint": "A function collects surplus arguments into only one variadic parameter",
+    },
+    "SYN099": {
+        "name": "Syntax Error",
+        "message": "Variadic parameter '{param}...' cannot have a default value",
+        "hint": "Remove the default: called with no extra arguments, '{param}' is an empty list",
+    },
+    "SYN100": {
+        "name": "Syntax Error",
+        "message": "Named argument '{name}' cannot be spread with '...'",
+        "hint": "A named argument binds one value; spread positionally instead: f(xs...)",
+    },
+    "SYN101": {
+        "name": "Syntax Error",
+        "message": "Expected a name after '[#{directive}]'",
+        "hint": "Name what to test or define, e.g. '[#{directive}] DEBUG'",
+    },
+    "SYN102": {
+        "name": "Syntax Error",
+        "message": "'[#define]' is only allowed at the top level of a file",
+        "hint": "Move it out of the function, block or container body (it applies to the rest of the file)",
+    },
+    "SYN103": {
+        "name": "Syntax Error",
+        "message": "'[#{directive}]' without a matching '[#ifdef]', '[#ifndef]' or '[#ifver]'",
+        "hint": "Open a conditional block first, or remove the stray directive",
+    },
+    "SYN104": {
+        "name": "Syntax Error",
+        "message": "A conditional block can have only one '[#else]'",
+        "hint": "Nest another '[#ifdef]' ... '[#endif]' block inside the '[#else]' branch instead",
+    },
+    "SYN105": {
+        "name": "Syntax Error",
+        "message": "'{name}' is a built-in name and cannot be defined",
+        "hint": "Built-in names (__BSHARP, __GNU_LINUX, __NT_KERNEL, __DARWIN) are set by B# itself; choose another name",
+    },
+    "SYN106": {
+        "name": "Syntax Error",
+        "message": "'[#define] {name}' takes only a name, not a value",
+        "hint": "Write '[#define] {name}' on its own line; test it with '[#ifdef] {name}'",
     },
     # ==================== RUNTIME ERRORS ====================
     # Visitor/Operator Errors
@@ -549,8 +594,8 @@ ERROR_CATALOG = {
     },
     "RUN003": {
         "name": "RunTime Error",
-        "message": "Unary '-' cannot negate {type_name}",
-        "hint": "Only numeric, List, and Inf values can be negated",
+        "message": "Unary '{operator}' cannot be applied to {type_name}",
+        "hint": "Unary '+' and '-' apply only to numeric, List, and Inf values",
     },
     "RUN004": {
         "name": "RunTime Error",
@@ -954,6 +999,21 @@ ERROR_CATALOG = {
         "name": "RunTime Error",
         "message": "Cannot assign to property '{property}' of {type_name}",
         "hint": "Only struct fields can be assigned with '.'; built-in properties are read-only",
+    },
+    "RUN154": {
+        "name": "RunTime Error",
+        "message": "Variadic parameter '{param}' of '{func_name}' cannot be passed by name",
+        "hint": "Pass its values positionally, e.g. {func_name}(a, b, c)",
+    },
+    "RUN155": {
+        "name": "RunTime Error",
+        "message": "Function '{func_name}' requires the named argument '{param}'",
+        "hint": "Parameters after a variadic can only be passed by name: {param} = value",
+    },
+    "RUN156": {
+        "name": "RunTime Error",
+        "message": "Cannot spread a value of type {type_name}",
+        "hint": "Only List, Array and Tuple values can be spread with '...'",
     },
     # ==================== ASSIGNMENT ERRORS ====================
     "ASN001": {

@@ -149,6 +149,8 @@ CALLER_MACROS = [
 
 PREDEFINED_MACROS = [
     "ifdef",
+    "ifndef",
+    "else",
     "ifver",
     "endif",
     "define",

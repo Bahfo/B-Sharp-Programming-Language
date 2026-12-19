@@ -4,13 +4,12 @@ Recorded, not concealed. Each entry: what diverges, where, and the
 standing decision. `Grammar/` is descriptive: the implementation wins
 every conflict below until the owner rules otherwise.
 
-## M-LEX-1 — `...` emits two tokens (accepted quirk, in grammar)
+## M-LEX-1 — `...` emits two tokens (RESOLVED 2026-12-19)
 
-`lexer.py:401-413`: the `...` branch emits `ELLIPSIS` and then falls
-through into the `..` branch, emitting `DOTDOT` as well. The grammar
-records both emissions; `ELLIPSIS` has no parser role (any expression
-use fails `SYN034`, cf. Findings probe `M05a`). Fix = add the missing
-`else`; until then the grammar describes the double emission.
+Was: the `...` branch compared `peek(2)` (one character) with `".."`, so
+`...` lexed as `DOTDOT, DOT`. Fixed with defect D003; `...` is now one
+`ELLIPSIS` token, used by variadic parameters
+(`docs/SPEC_variadic_functions.md`).
 
 ## M-LEX-2 — Dead caller-macro names (accepted, in grammar)
 
@@ -26,15 +25,14 @@ Token names contradict their characters (`%` = integer division,
 `~` = remainder). The grammar maps characters faithfully and notes the
 naming. Renaming tokens would churn the whole codebase; not proposed.
 
-## M-PP-1 — `[#ifdef]` crashes the parser (BUG, in grammar as rejected)
+## M-PP-1 — `[#ifdef]` crashes the parser (RESOLVED 2026-12-20)
 
-The lexer accepts `[#ifdef]`, but `Parser._pass()` (parser.py:1209) is
-an unimplemented stub (`print("Hi")`, returns `None`) that crashes
-statement parsing with `AttributeError`. The grammar documents only
-`[#ifver]`/`[#endif]` as accepted; `ifdef`/`define` are lexable but have
-no working syntax. Same standing as Findings `M03` (BUG).
+Was: `Parser._pass()` was a stub (`print("Hi")`, returned `None`), so
+`[#ifdef]` crashed with `AttributeError` (defect D001). Now implemented:
+`[#ifdef]`/`[#ifndef]`/`[#else]`/`[#define]` and `-D NAME`
+(`docs/SPEC_conditional_compilation.md`).
 
-## M-PP-2 — Optional `]` after `[#ifver` (accepted, in grammar)
+## M-PP-2 — Optional `]` after a `[#` directive (accepted, in grammar)
 
 `lexer.py:519-520`: a missing `]` still emits the PREPROC token. The
 grammar marks the bracket optional to match. Strictness is an owner

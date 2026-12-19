@@ -61,7 +61,7 @@ python Tests/bstest.py run                        # default suite, live progress
 python Tests/bstest.py run lexer parser --slow --coverage --shuffle 7 -k precision -x
 python Tests/bstest.py run --failed [RUN_ID]      # rerun what failed
 python Tests/bstest.py run --feature RUN.lists    # tests of one feature
-python Tests/bstest.py run --defect D002          # reproductions of one defect
+python Tests/bstest.py run --defect D006          # reproductions of one defect
 python Tests/bstest.py run --file Tests/unit/cli/test_cli.py
 python Tests/bstest.py suites | report | coverage
 python Tests/bstest.py features [--class "known defective"]

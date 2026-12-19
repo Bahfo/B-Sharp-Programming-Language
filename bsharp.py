@@ -16,7 +16,9 @@ from B_Sharp.ASTNodes.parser import _with_recursion_headroom
 from B_Sharp.Errors.errors import RunTimeError
 from B_Sharp.CodeExecution.caller_macros import (
     get_config,
+    is_builtin_define_name,
     render_value,
+    set_command_line_defines,
 )
 
 
@@ -159,11 +161,43 @@ def print_usage(stream=None):
     # Resolved at call time so redirected stdout (embedding, tests) is honoured.
     stream = stream or sys.stdout
     print("Usage:", file=stream)
-    print("  bsharp                             Start REPL", file=stream)
+    print("  bsharp [-D NAME]...                Start REPL", file=stream)
     print("  bsharp [run] <file.bsharp> [-m]    Interpret file", file=stream)
     print("Options:", file=stream)
     print("  -m, --measure                      Print the measured runtime", file=stream)
+    print("  -D NAME, --define NAME             Define NAME for [#ifdef] in every file", file=stream)
     print("  -h, --help                         Show this help", file=stream)
+
+
+def _extract_defines(args):
+    """
+    Removes every `-D NAME` / `-DNAME` / `--define NAME` from args.
+    Returns (remaining_args, names, error_message).
+    """
+    remaining, names = [], []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg in ("-D", "--define"):
+            if i + 1 >= len(args):
+                return None, None, f"Option '{arg}' needs a name, e.g. {arg} DEBUG."
+            name = args[i + 1]
+            i += 2
+        elif arg.startswith("-D") and len(arg) > 2:
+            name = arg[2:]
+            i += 1
+        else:
+            remaining.append(arg)
+            i += 1
+            continue
+        if not (name[0].isalpha() or name[0] == "_") or not all(
+            c.isalnum() or c == "_" for c in name
+        ):
+            return None, None, f"Invalid define name '{name}': use letters, digits and '_'."
+        if is_builtin_define_name(name):
+            return None, None, f"'{name}' is a built-in name and cannot be defined."
+        names.append(name)
+    return remaining, names, None
 
 
 def main():
@@ -175,6 +209,17 @@ def main():
 
     if any(arg in ("-h", "--help") for arg in args):
         print_usage()
+        return
+
+    args, defines, define_error = _extract_defines(args)
+    if define_error:
+        print(f"Error: {define_error}", file=sys.stderr)
+        print_usage(sys.stderr)
+        sys.exit(1)
+    set_command_line_defines(defines)
+    if not args and defines:
+        # `bsharp -D NAME` starts the REPL with NAME defined.
+        run_repl()
         return
 
     measure_time = False

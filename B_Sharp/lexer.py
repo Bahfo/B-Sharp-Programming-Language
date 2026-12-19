@@ -399,12 +399,17 @@ class Lexer:
                 tokens.append(Token(TOKEN_RCURLY, pos_start=self.pos))
                 self.forward()
             elif self.current_char == ".":
-                if self.peek(2) == "..":
-                    tokens.append(Token(TOKEN_ELLIPSIS, pos_start=self.pos))
+                # `peek` returns one character, so `...` checks both
+                # following characters (D003).
+                if self.peek() == "." and self.peek(2) == ".":
+                    ellipsis_start = self.pos.copy()
                     self.forward()
                     self.forward()
                     self.forward()
-                if self.peek() == ".":
+                    tokens.append(
+                        Token(TOKEN_ELLIPSIS, pos_start=ellipsis_start, pos_end=self.pos)
+                    )
+                elif self.peek() == ".":
                     tokens.append(Token(TOKEN_DOTDOT, pos_start=self.pos))
                     self.forward()
                     self.forward()

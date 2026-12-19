@@ -62,11 +62,11 @@
       "patterns": [
         {
           "name": "keyword.preproc.bsharp",
-          "match": "\\[#\\s*(ifver|ifdef|define|endif)\\s*\\]"
+          "match": "\\[#\\s*(ifver|ifdef|ifndef|else|define|endif)\\s*\\]"
         },
         {
           "name": "constant.other.platform.bsharp",
-          "match": "\\b(__GNU_LINUX|__NT_KERNEL|__DARWIN)\\b"
+          "match": "\\b(__GNU_LINUX|__NT_KERNEL|__DARWIN|__BSHARP)\\b"
         }
       ]
     },

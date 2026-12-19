@@ -274,7 +274,7 @@ def test_copy_semantics(src, value):
     expect_value(src, value)
 
 
-@pytest.mark.defect("D002")
+@feature("RUN.copy")
 @pytest.mark.parametrize(
     "src",
     [

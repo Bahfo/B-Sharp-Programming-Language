@@ -119,7 +119,7 @@ def test_unary_minus_rejects_non_numbers(src):
     expect_error(src, "RUN003")
 
 
-@pytest.mark.defect("D004")
-@pytest.mark.parametrize("src", ['+"a"', "+true", "+none"])
+@feature("PAR.unary")
+@pytest.mark.parametrize("src", ['+"a"', "+true", "+none", "+nan", "+__writeln"])
 def test_unary_plus_rejects_non_numbers(src):
     expect_error(src, "RUN003")

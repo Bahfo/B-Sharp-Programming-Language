@@ -386,7 +386,7 @@ def test_bad_caller_macro(src, code):
 
 
 @feature("LEX.macros")
-@pytest.mark.parametrize("name", ["ifver", "endif", "ifdef", "define"])
+@pytest.mark.parametrize("name", ["ifver", "endif", "ifdef", "ifndef", "else", "define"])
 def test_preprocessor_tokens(name):
     assert token_kinds(f"[#{name}]") == [(T.TOKEN_PREPROC, name)]
 
@@ -415,11 +415,20 @@ def test_bracket_without_hash_is_list_bracket():
 
 
 @feature("LEX.ellipsis")
-def test_ellipsis_current_tokenization_is_dotdot_dot():
-    # characterization (see defect D003): what '...' produces today
-    assert [k for k, _ in token_kinds("...")] == [T.TOKEN_DOTDOT, T.TOKEN_DOT]
-
-
-@pytest.mark.defect("D003")
 def test_ellipsis_produces_ellipsis_token():
     assert [k for k, _ in token_kinds("...")] == [T.TOKEN_ELLIPSIS]
+
+
+@feature("LEX.ellipsis")
+@pytest.mark.parametrize(
+    "src, kinds",
+    [
+        ("xs...", [T.TOKEN_IDENTIFIER, T.TOKEN_ELLIPSIS]),
+        ("..", [T.TOKEN_DOTDOT]),
+        (".", [T.TOKEN_DOT]),
+        ("....", [T.TOKEN_ELLIPSIS, T.TOKEN_DOT]),
+        ("1..3", [T.TOKEN_INT, T.TOKEN_DOTDOT, T.TOKEN_INT]),
+    ],
+)
+def test_dot_runs_tokenize_longest_first(src, kinds):
+    assert [k for k, _ in token_kinds(src)] == kinds

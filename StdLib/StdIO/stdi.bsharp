@@ -1,12 +1,15 @@
 // (C) COPYRIGHT 2026 Gizmo Microsystems - All Rights Reserved.
 // Standard Input Output Module for B-Sharp Programming Language
 
-function print(argv : List) {
-    for (var i = 0; i < argv.length; i++) {
-        if (i == argv.length - 1) {
-            __writeln(argv[i]);
-        } else {
-            __write(argv[i]);
-        }
+function print(values..., sep : String = "", end : String = "\n") {
+    if (values.length == 0) {
+        return
     }
+    for (var i = 0; i < values.length; i++) {
+        if (i > 0) {
+            __write(sep);
+        }
+        __write(values[i]);
+    }
+    __write(end);
 }
