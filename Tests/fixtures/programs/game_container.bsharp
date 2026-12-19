@@ -1,0 +1,24 @@
+// Containers: members, const members, methods with self, nesting.
+// @feature: RUN.containers, SEM.const, RUN.try
+container Game {
+    var score : Long = 0
+    const MAX : Long = 3
+    fn add(points : Long) {
+        if self.score + points > self.MAX * 10 { return false }
+        self.score = self.score + points
+        return true
+    }
+    container Stats {
+        var plays = 0
+        fn play() { self.plays = self.plays + 1 }
+    }
+}
+
+Game::add(10)
+Game::add(15)
+__writeln(Game::add(10))
+__writeln(Game::score)
+Game::Stats::play()
+Game::Stats::play()
+__writeln(Game::Stats::plays)
+try { Game::MAX = 5 } catch (ModificationError e) { __writeln("const: ", e.type) }

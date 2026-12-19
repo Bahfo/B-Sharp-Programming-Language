@@ -321,10 +321,19 @@ class Parser:
 
             return res.success(body)
         else:
+            # Skip the block, tracking nested conditional blocks so an
+            # inner '[#endif]' does not close this one.
+            nested = 0
             while not (
                 self.current_token.type == TOKEN_PREPROC
                 and self.current_token.value == "endif"
+                and nested == 0
             ):
+                if self.current_token.type == TOKEN_PREPROC:
+                    if self.current_token.value in ("ifver", "ifdef"):
+                        nested += 1
+                    elif self.current_token.value == "endif":
+                        nested -= 1
                 if self.current_token.type == TOKEN_EOF:
                     return res.failure(
                         B_SharpSyntaxError(

@@ -1,0 +1,26 @@
+// Structs: defaults, named construction, field updates, shared references.
+// @feature: RUN.structs, RUN.copy, RUN.functions
+struct Account {
+    var owner : String = ""
+    var balance : Long = 0
+}
+
+fn deposit(acc, amount : Long) {
+    acc.balance = acc.balance + amount
+}
+
+fn withdraw(acc, amount : Long) -> Bool {
+    if amount > acc.balance { return false }
+    acc.balance = acc.balance - amount
+    return true
+}
+
+var a = Account(owner = "ann")
+deposit(a, 100)
+__writeln(withdraw(a, 30))
+__writeln(withdraw(a, 500))
+__writeln(a.owner, ": ", a.balance)
+var b = a
+b.balance = 0
+__writeln(a.balance)
+__writeln(a)

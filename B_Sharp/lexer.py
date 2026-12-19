@@ -215,13 +215,13 @@ class Lexer:
             self.forward()
 
         if identifier == "":
-            return None, B_SharpSyntaxError(bang_pos, self.pos, "SYN068")
+            return None, B_SharpSyntaxError(bang_pos, self.pos, "SYN096")
 
         if identifier in PREDEFINED_MACROS:
             return Token(TOKEN_PREPROC, identifier, pos_start, self.pos), None
         else:
             return None, B_SharpSyntaxError(
-                pos_start, self.pos, "SYN074", {"name": identifier}
+                pos_start, self.pos, "SYN097", {"name": identifier}
             )
 
     def make_token_equal(self):

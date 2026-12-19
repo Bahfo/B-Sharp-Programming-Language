@@ -1,0 +1,5 @@
+// A syntax error stops the program before anything runs.
+// @feature: CLI.errors, PAR.errors
+__writeln("not printed")
+var x = (1 + 2
+__writeln(x)

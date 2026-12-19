@@ -1,0 +1,22 @@
+// Sieve of Eratosthenes; list growth, nested loops, indexing.
+// @feature: RUN.lists, RUN.control
+fn sieve(limit : Long) -> List {
+    var is_prime = []
+    for (var i = 0; i <= limit; i++) { is_prime.push(true) }
+    is_prime[0] = false
+    is_prime[1] = false
+    for (var p = 2; p * p <= limit; p++) {
+        if is_prime[p] {
+            for (var m = p * p; m <= limit; m = m + p) { is_prime[m] = false }
+        }
+    }
+    var primes = []
+    for (var n = 2; n <= limit; n++) {
+        if is_prime[n] { primes.push(n) }
+    }
+    return primes
+}
+
+var ps = sieve(50)
+__writeln(ps)
+__writeln("count: ", ps.length)

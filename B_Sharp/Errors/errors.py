@@ -126,8 +126,8 @@ class CircularImportError(Error):
 
 
 class BSharpMathError(Error):
-    def __init__(self, pos_start, pos_end):
-        super().__init__(pos_start, pos_end, "MTH001")
+    def __init__(self, pos_start, pos_end, error_code="MTH001"):
+        super().__init__(pos_start, pos_end, error_code)
 
     def __str__(self):
         return self.as_string()

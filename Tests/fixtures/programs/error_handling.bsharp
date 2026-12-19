@@ -1,0 +1,15 @@
+// try/catch by class, error properties, recovery inside loops.
+// @feature: RUN.try, TYP.cast, RUN.compare
+fn safe_div(a, b) {
+    try { return a / b } catch (RunTimeError e) { return none }
+}
+__writeln(safe_div(10, 4))
+__writeln(safe_div(1, 0))
+var log = []
+var inputs = ["12", "x", "7"]
+for (var i = 0; i < inputs.length; i++) {
+    try { log.push(cast(inputs[i], Long) * 2) } catch (RunTimeError e) { log.push(e.line) }
+}
+__writeln(log)
+try { var big = 9223372036854775807 + 1 } catch (BSharpMathError e) { __writeln(e.name) }
+try { [1] == 1 } catch (ComparisonError e) { __writeln(e.details) }

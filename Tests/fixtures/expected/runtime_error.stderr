@@ -1,0 +1,10 @@
+Error: RunTime Error (RUN100)
+╭─ runtime_error.bsharp: in Line 5: Col 11
+│  An error has occurred. The following message explains it: 
+│
+├─> __writeln(10 / d)
+│             ^
+│   Unallowed division by zero
+│
+╰─> HINT: Ensure the divisor is not zero before dividing
+

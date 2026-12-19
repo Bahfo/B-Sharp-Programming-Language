@@ -1,0 +1,6 @@
+// A runtime error after some output: output kept, diagnostic on stderr.
+// @feature: CLI.errors, ERR.render
+__writeln("start")
+var d = 0
+__writeln(10 / d)
+__writeln("never")

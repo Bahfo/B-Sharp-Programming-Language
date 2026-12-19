@@ -4,8 +4,9 @@
 function print(argv : List) {
     for (var i = 0; i < argv.length; i++) {
         if (i == argv.length - 1) {
-            __writeln(argv[argv.length - 1]);
+            __writeln(argv[i]);
+        } else {
+            __write(argv[i]);
         }
-        __write(argv[i]);
     }
 }

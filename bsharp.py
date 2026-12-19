@@ -9,13 +9,32 @@ import sys
 import os
 
 from B_Sharp.frontend import parse_source
-from B_Sharp.ASTNodes.instances import Context
+from B_Sharp.ASTNodes.instances import Context, Empty
 from B_Sharp.builtins import register_builtins
 from B_Sharp.ASTNodes.interpreter import Interpreter
+from B_Sharp.ASTNodes.parser import _with_recursion_headroom
+from B_Sharp.Errors.errors import RunTimeError
 from B_Sharp.CodeExecution.caller_macros import (
     get_config,
     render_value,
 )
+
+
+@_with_recursion_headroom
+def _render_value_safely(value, file_name):
+    """
+    Renders a program's resulting value for display. Returns
+    (text, error): a value nested deeper than the host stack allows
+    yields a B# diagnostic (RUN151) instead of a host traceback.
+    """
+    try:
+        return render_value(value, get_config(file_name)), None
+    except RecursionError:
+        return None, RunTimeError(
+            getattr(value, "pos_start", None),
+            getattr(value, "pos_end", None),
+            "RUN151",
+        )
 
 
 def run_source(file_name, source_text, context=None, measure_time=False):
@@ -85,8 +104,12 @@ def run_file(file_path, measure_time=False):
         # separable from failure reports (CLI-1).
         print(error, file=sys.stderr)
         sys.exit(2 if getattr(error, "phase", "runtime") == "frontend" else 1)
-    elif value is not None and repr(value) != "none":
-        print(render_value(value, get_config(file_path)))
+    elif value is not None and not isinstance(value, Empty):
+        text, render_error = _render_value_safely(value, file_path)
+        if render_error:
+            print(render_error, file=sys.stderr)
+            sys.exit(1)
+        print(text)
 
     if elapsed_time is not None:
         print(f"Measured runtime: {elapsed_time:.6f}s")
@@ -110,22 +133,37 @@ def run_repl():
             if not line.strip():
                 continue
 
-            value, error, _ = run_source("<stdin>", line, global_context)
+            try:
+                value, error, _ = run_source("<stdin>", line, global_context)
+            except KeyboardInterrupt:
+                # Ctrl+C while a line runs cancels that line only; Ctrl+C
+                # at the prompt still leaves the REPL.
+                print("\nExecution interrupted.", file=sys.stderr)
+                continue
 
             if error:
                 print(error, file=sys.stderr)
-            elif value is not None and repr(value) != "none":
-                print(render_value(value, get_config("<stdin>")))
+            elif value is not None and not isinstance(value, Empty):
+                text, render_error = _render_value_safely(value, "<stdin>")
+                if render_error:
+                    print(render_error, file=sys.stderr)
+                else:
+                    print(text)
 
         except (KeyboardInterrupt, EOFError):
             print("\nExiting B_Sharp.")
             break
 
 
-def print_usage():
-    print("Usage:")
-    print("  bsharp                             Start REPL")
-    print("  bsharp run <file.bsharp>           Interpret file")
+def print_usage(stream=None):
+    # Resolved at call time so redirected stdout (embedding, tests) is honoured.
+    stream = stream or sys.stdout
+    print("Usage:", file=stream)
+    print("  bsharp                             Start REPL", file=stream)
+    print("  bsharp [run] <file.bsharp> [-m]    Interpret file", file=stream)
+    print("Options:", file=stream)
+    print("  -m, --measure                      Print the measured runtime", file=stream)
+    print("  -h, --help                         Show this help", file=stream)
 
 
 def main():
@@ -133,24 +171,45 @@ def main():
 
     if not args:
         run_repl()
-    else:
-        measure_time = False
-        if "--measure" in args:
-            measure_time = True
-            args.remove("--measure")
-        elif "-m" in args:
-            measure_time = True
-            args.remove("-m")
+        return
 
-        if args:
-            try:
-                run_file(args[0], measure_time=measure_time)
-            except KeyboardInterrupt:
-                print("\nExecution interrupted by user.", file=sys.stderr)
-                sys.exit(130)
-        else:
-            print("Error: No file specified.", file=sys.stderr)
-            sys.exit(1)
+    if any(arg in ("-h", "--help") for arg in args):
+        print_usage()
+        return
+
+    measure_time = False
+    while "--measure" in args or "-m" in args:
+        measure_time = True
+        args.remove("--measure" if "--measure" in args else "-m")
+
+    # `bsharp run <file>` and `bsharp <file>` are equivalent.
+    if args and args[0] == "run":
+        args = args[1:]
+
+    unknown = [arg for arg in args if arg.startswith("-")]
+    if unknown:
+        print(f"Error: Unknown option '{unknown[0]}'.", file=sys.stderr)
+        print_usage(sys.stderr)
+        sys.exit(1)
+
+    if not args:
+        print("Error: No file specified.", file=sys.stderr)
+        print_usage(sys.stderr)
+        sys.exit(1)
+
+    if len(args) > 1:
+        print(
+            f"Error: Expected one file, got {len(args)}: {' '.join(args)}",
+            file=sys.stderr,
+        )
+        print_usage(sys.stderr)
+        sys.exit(1)
+
+    try:
+        run_file(args[0], measure_time=measure_time)
+    except KeyboardInterrupt:
+        print("\nExecution interrupted by user.", file=sys.stderr)
+        sys.exit(130)
 
 
 if __name__ == "__main__":

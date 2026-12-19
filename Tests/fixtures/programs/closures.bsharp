@@ -1,0 +1,25 @@
+// Closures with private state and higher-order functions.
+// @feature: SEM.functions, BI.protocol, RUN.functions
+fn make_counter() {
+    var count = 0
+    fn next() {
+        count = count + 1
+        return count
+    }
+    return next
+}
+
+var c1 = make_counter()
+var c2 = make_counter()
+c1()
+c1()
+__writeln(c1(), " ", c2())
+
+fn apply_all(fs : List, x) {
+    var out = []
+    for (var i = 0; i < fs.length; i++) { out.push(fs[i](x)) }
+    return out
+}
+fn double(n) { return n * 2 }
+fn square(n) { return n * n }
+__writeln(apply_all([double, square, __to_String], 7))

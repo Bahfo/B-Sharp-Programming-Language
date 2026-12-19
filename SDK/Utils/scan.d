@@ -45,9 +45,11 @@ Requirement[] getBSharpRequirements() {
             "Main entry point source file",
             q"BSHARP
 // B# Main Entry Point
-fn main() -> Empty {
-    writeln("Hello, B# World!");
+fn main() {
+    __writeln("Hello, B# World!")
 }
+
+main()
 BSHARP"
         ),
         Requirement(
@@ -55,9 +57,12 @@ BSHARP"
             "Project initialization script",
             q"BSHARP
 // B# Package Initializer
-#init {
-    name: "MyBSharpProject",
-    version: "0.1.0"
+// Project: MyBSharpProject (version 0.1.0)
+// Put the project's imports here and call InitializeComponents() from
+// the entry point.
+
+function InitializeComponents() {
+    return
 }
 BSHARP"
         ),

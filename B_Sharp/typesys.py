@@ -165,10 +165,12 @@ def f32_repr(value):
         text = format(value, f".{precision}g")
         try:
             if to_f32(float(text)) == value:
-                return text
+                # Same notation as Double (`5.0`, `0.1`, `1e+20`): the
+                # shortest binary32 digits, spelled the way float reprs are.
+                return repr(float(text))
         except (OverflowError, ValueError):
             continue
-    return format(value, ".9g")
+    return repr(float(format(value, ".9g")))
 
 
 def fits_int(type_name, value):

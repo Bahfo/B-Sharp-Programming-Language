@@ -1,0 +1,5 @@
+true
+false
+ann: 70
+0
+Account { owner: "ann", balance: 0 }

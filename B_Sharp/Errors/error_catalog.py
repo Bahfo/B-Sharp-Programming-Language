@@ -515,6 +515,26 @@ ERROR_CATALOG = {
         "message": "Unterminated '[#ifver]' block: missing '[#endif]'",
         "hint": "Close every '[#ifver]' block with a matching '[#endif]'",
     },
+    "SYN094": {
+        "name": "Syntax Error",
+        "message": "Expected a directive after '!pragma'.",
+        "hint": "Use a pragma directive, e.g. '!pragma enforce' or '!pragma precision 2'.",
+    },
+    "SYN095": {
+        "name": "Syntax Error",
+        "message": "Caller macro '!{name}' is not supported yet.",
+        "hint": "Use '!pragma' with a directive, e.g. '!pragma enforce'.",
+    },
+    "SYN096": {
+        "name": "Syntax Error",
+        "message": "Expected a preprocessor directive after '[#'.",
+        "hint": "Use '[#ifver] <OS macro>' ... '[#endif]'.",
+    },
+    "SYN097": {
+        "name": "Syntax Error",
+        "message": "Unknown preprocessor directive '{name}'.",
+        "hint": "Supported directives: ifver, endif.",
+    },
     # ==================== RUNTIME ERRORS ====================
     # Visitor/Operator Errors
     "RUN001": {
@@ -920,6 +940,21 @@ ERROR_CATALOG = {
         "message": "Cannot use 'self' as an ordinary value",
         "hint": "Access a member instead: 'self.member'",
     },
+    "RUN151": {
+        "name": "RunTime Error",
+        "message": "Program or data is nested too deeply to evaluate",
+        "hint": "Reduce the nesting depth of the expression, statement or value",
+    },
+    "RUN152": {
+        "name": "RunTime Error",
+        "message": "A value of type {type_name} is not a function",
+        "hint": "Only functions and struct definitions can be called",
+    },
+    "RUN153": {
+        "name": "RunTime Error",
+        "message": "Cannot assign to property '{property}' of {type_name}",
+        "hint": "Only struct fields can be assigned with '.'; built-in properties are read-only",
+    },
     # ==================== ASSIGNMENT ERRORS ====================
     "ASN001": {
         "name": "Uncaught Assignment Error",
@@ -1019,6 +1054,11 @@ ERROR_CATALOG = {
         "name": "Unexpected Mathematical Error",
         "message": "Result too large to represent",
         "hint": "Use smaller numbers or exponents to avoid overflow",
+    },
+    "MTH002": {
+        "name": "Unexpected Mathematical Error",
+        "message": "Result is not a real number",
+        "hint": "A negative base raised to a fractional power has no real result",
     },
     # ==================== SHADOWING ERRORS ====================
     "SHD001": {

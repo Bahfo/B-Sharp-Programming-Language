@@ -22,10 +22,10 @@ engine, and a powerful file-system operations module. */
 
 // This file was first written by Bahaa Nofal 29/Sept/2026
 
-module mathreal.bsharp
+// module mathreal.bsharp  (module declarations are not part of B# syntax yet)
 
 !pragma enforce         // Enforce types across this file
-!pragma optimize        // Optimization algorithms invoked
+// !pragma optimize     // Not a supported pragma directive yet
 
 // BSHARP_IMPORT_LIBS
 // using "Compiler/bits.bsharp"            // Bits Operations

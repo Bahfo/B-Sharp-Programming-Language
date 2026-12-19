@@ -21,12 +21,12 @@ engine, and a powerful file-system operations module. */
 
 // This file was first written by Bahaa Nofal 29/Sept/2026
 
-module f90.bsharp
+// module f90.bsharp  (module declarations are not part of B# syntax yet)
 
 !pragma enforce         // Enforce types across this file
-!pragma optimize        // Optimization algorithms invoked
+// !pragma optimize     // Not a supported pragma directive yet
 
 // BSHARP_IMPORT_LIBS
-using "Compiler/optimize.bsharp"        // Optimization Algorithms
-using "Alogirthms/datatypes.bsharp"     // Additional Datatypes
-using "Algorithms/algorithms.bsharp"    // Data Algorithms
+// using "Compiler/optimize.bsharp"        // Optimization Algorithms (not shipped yet)
+// using "Alogirthms/datatypes.bsharp"     // Additional Datatypes (not shipped yet)
+// using "Algorithms/algorithms.bsharp"    // Data Algorithms (not shipped yet)

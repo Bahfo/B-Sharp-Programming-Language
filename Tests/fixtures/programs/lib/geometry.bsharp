@@ -1,0 +1,7 @@
+const PI : Double = 3.14159
+struct Rect {
+    var w : Double = 0.0
+    var h : Double = 0.0
+}
+fn area(r) { return r.w * r.h }
+fn circle_area(radius : Double) -> Double { return PI * radius * radius }

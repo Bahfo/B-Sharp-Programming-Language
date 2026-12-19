@@ -1,0 +1,7 @@
+// Selective import followed by a full import of the same module.
+// @feature: RUN.imports, PAR.using
+using "lib/geometry.bsharp:Rect,area"
+using "lib/geometry.bsharp"
+var r = Rect(w = 2.0, h = 3.5)
+__writeln(area(r))
+__writeln(circle_area(2.0))

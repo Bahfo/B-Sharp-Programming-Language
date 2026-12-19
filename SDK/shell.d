@@ -9,6 +9,12 @@ import Utils.scan;
 import Utils.run;
 
 
+enum builtinHelp = "B# SDK - usage:
+  bsharp init <project_name>   create a new project
+  bsharp run <file.bsharp>     run a B# file
+  bsharp help                  show this help
+  bsharp install / uninstall   not implemented yet";
+
 string fetchDocument(string file_path) {
     // Resolve relative to executable location first, then cwd, then SDK fallback
     string exeDir;
@@ -71,8 +77,9 @@ int parseCommand(string[] Args) {
             string contents = fetchDocument("Docs/genhelp.txt");
             writeln(contents);
         } catch (Exception e) {
-            writeln("[BSHARP SDK ERROR] Could not load help document: ", e.msg);
-            return 1;
+            // The help document is optional (Docs/ is not shipped with
+            // every checkout): fall back to the built-in summary.
+            writeln(builtinHelp);
         }
         return 0;
     } else if (Args[0] == "init") {

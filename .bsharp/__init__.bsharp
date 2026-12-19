@@ -1,7 +1,7 @@
 // initializer file created for B-Sharp programming language.
 
-using "StdLib"
-using "StdLib/FunctionCalls/Caller"
+// Add the project's imports here, for example:
+// using "StdLib/StdIO/stdi.bsharp"
 
 // A function to initialize components of standard library. 
 // Entry point of any B-Sharp project should keep a reference from

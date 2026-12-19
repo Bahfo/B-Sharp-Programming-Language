@@ -138,6 +138,9 @@ class BuiltinFunction:
         try:
             call_node = SimpleNamespace(pos_start=call_pos_start, pos_end=call_pos_end)
             result = self.func(args, context=self.context, call_node=call_node)
+        except RecursionError:
+            # Rendering a value nested deeper than the host stack allows.
+            return res.failure(RunTimeError(call_pos_start, call_pos_end, "RUN151"))
         except Exception as e:
             return res.failure(
                 RunTimeError(
@@ -205,9 +208,18 @@ def _format(args, context, call_node):
         return str(arg)
 
     fmt_map = {str(i): _fmt_arg(arg) for i, arg in enumerate(args[1:])}
-    result = re.sub(
-        r"\{(\d+)\}", lambda m: fmt_map.get(m.group(1), m.group(0)), template.value
-    )
+    # `{N}` selects argument N; a bare `{}` takes the next argument in
+    # order. A placeholder without a matching argument stays as written.
+    next_auto = [0]
+
+    def _substitute(match):
+        key = match.group(1)
+        if key == "":
+            key = str(next_auto[0])
+            next_auto[0] += 1
+        return fmt_map.get(key, match.group(0))
+
+    result = re.sub(r"\{(\d*)\}", _substitute, template.value)
     return String(result), None
 
 
@@ -218,8 +230,6 @@ def _read(args, context, call_node):
         return String(""), None
     except OSError as e:
         return None, RunTimeError(None, None, "RUN133", {"error_details": str(e)})
-    except KeyboardInterrupt:
-        return String(""), None
 
 
 def _readln(args, context, call_node):
@@ -235,8 +245,6 @@ def _readln(args, context, call_node):
         return String(""), None
     except OSError as e:
         return None, RunTimeError(None, None, "RUN134", {"error_details": str(e)})
-    except KeyboardInterrupt:
-        return String(""), None
 
 
 def _is_string(args, context, call_node):

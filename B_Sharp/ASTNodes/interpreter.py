@@ -1,5 +1,5 @@
 from B_Sharp.ASTNodes.parser import *
-from B_Sharp.ASTNodes.parser import _with_recursion_headroom
+from B_Sharp.ASTNodes.parser import _RECERSION_HEADROOM_LIMIT
 from B_Sharp import typesys as _typesys
 from B_Sharp.CodeExecution.caller_macros import (
     get_config,
@@ -68,6 +68,8 @@ class Interpreter:
         # Set while a container's direct definition statement executes:
         # (owner ContainerScope, member-exec Context) or None.
         self._member_def = None
+        # True while this interpreter's outermost visit is running.
+        self._visit_active = False
 
     def _cfg(self, node):
         """Per-file config for the module a node textually belongs to."""
@@ -94,11 +96,39 @@ class Interpreter:
 
         return False
 
-    @_with_recursion_headroom
     def visit(self, node, context):
-        method_name = f"visit_{type(node).__name__}"
-        method = getattr(self, method_name, self.no_visit_method)
-        return method(node, context)
+        method = getattr(
+            self, f"visit_{type(node).__name__}", self.no_visit_method
+        )
+        if self._visit_active:
+            # Nested visits dispatch directly (one host frame per level).
+            return method(node, context)
+        return self._visit_outermost(method, node, context)
+
+    def _visit_outermost(self, method, node, context):
+        """
+        Runs the outermost visit of this interpreter with raised recursion
+        headroom, and turns host recursion exhaustion into a B# error
+        (RUN151) instead of a leaked traceback.
+        """
+        limit = sys.getrecursionlimit()
+        if limit < _RECERSION_HEADROOM_LIMIT:
+            sys.setrecursionlimit(_RECERSION_HEADROOM_LIMIT)
+        self._visit_active = True
+        try:
+            return method(node, context)
+        except RecursionError:
+            return RunTimeResult().failure(
+                RunTimeError(
+                    getattr(node, "pos_start", None),
+                    getattr(node, "pos_end", None),
+                    "RUN151",
+                )
+            )
+        finally:
+            self._visit_active = False
+            if limit < _RECERSION_HEADROOM_LIMIT:
+                sys.setrecursionlimit(limit)
 
     def no_visit_method(self, node, context):
         return RunTimeResult().failure(
@@ -129,10 +159,15 @@ class Interpreter:
             return RunTimeResult().failure(
                 BSharpMathError(node.pos_start, node.pos_end)
             )
+        literal_value = NUMERIC_CLASSES[literal_type](value)
+        if literal_value._payload_is_inf():
+            # A float literal too large for its type (`1e999`, `1e39f`)
+            # overflows like an oversized integer literal does.
+            return RunTimeResult().failure(
+                BSharpMathError(node.pos_start, node.pos_end)
+            )
         return RunTimeResult().success(
-            NUMERIC_CLASSES[literal_type](value)
-            .set_context(context)
-            .set_pos(node.pos_start, node.pos_end)
+            literal_value.set_context(context).set_pos(node.pos_start, node.pos_end)
         )
 
     def _negated_integer_literal(self, node, context):
@@ -223,12 +258,7 @@ class Interpreter:
                 # an overflow (MTH001), not a silently wrapped value.
                 return None, BSharpMathError(num_node.pos_start, num_node.pos_end)
             payload = _typesys.normalize_payload(target_name, signed_raw)
-            return (
-                NUMERIC_CLASSES[target_name](payload)
-                .set_context(context)
-                .set_pos(num_node.pos_start, num_node.pos_end),
-                None,
-            )
+            return self._finish_typed_literal(target_name, payload, num_node, context)
         is_float = literal_type in _typesys.FLOAT_TYPE_NAMES
         payload, reason = _typesys.context_literal(signed_raw, is_float, target_name)
         if reason is not None:
@@ -241,10 +271,16 @@ class Interpreter:
                     "expected_type": target_name,
                 },
             )
+        return self._finish_typed_literal(target_name, payload, num_node, context)
+
+    def _finish_typed_literal(self, target_name, payload, num_node, context):
+        """Boxes an annotation-typed literal; a float literal that is too
+        large for its declared type overflows (MTH001)."""
+        value = NUMERIC_CLASSES[target_name](payload)
+        if value._payload_is_inf():
+            return None, BSharpMathError(num_node.pos_start, num_node.pos_end)
         return (
-            NUMERIC_CLASSES[target_name](payload)
-            .set_context(context)
-            .set_pos(num_node.pos_start, num_node.pos_end),
+            value.set_context(context).set_pos(num_node.pos_start, num_node.pos_end),
             None,
         )
 
@@ -293,23 +329,54 @@ class Interpreter:
         )
 
     def visit_BinaryOpNode(self, node, context):
+        # Left-associative chains (`1 + 2 + 3 + ...`) form a left spine of
+        # BinaryOpNodes. Walk the spine iteratively so a long flat
+        # expression does not consume one host stack frame per operator.
+        spine = []
+        current = node
+        while isinstance(current, BinaryOpNode):
+            spine.append(current)
+            current = current.left_node
+
         res = RunTimeResult()
-        left = res.register(self.visit(node.left_node, context))
+        left = res.register(self.visit(current, context))
         if res.error:
             return res
 
-        # 'and'/'or' short-circuit: the right operand is only evaluated when
-        # the result can still change.
-        if node.op_token.type == TOKEN_KEYWORD and node.op_token.value in (
-            "and",
-            "or",
-        ):
-            return self.visit_short_circuit(node, left, res, context)
+        for op_node in reversed(spine):
+            # 'and'/'or' short-circuit: the right operand is only evaluated
+            # when the result can still change.
+            if op_node.op_token.type == TOKEN_KEYWORD and op_node.op_token.value in (
+                "and",
+                "or",
+            ):
+                self.visit_short_circuit(op_node, left, res, context)
+                if res.error:
+                    return res
+                left = res.value
+                continue
 
-        right = res.register(self.visit(node.right_node, context))
-        if res.error:
-            return res
+            right = res.register(self.visit(op_node.right_node, context))
+            if res.error:
+                return res
 
+            result, error = self._apply_binary_op(op_node, left, right)
+            if error:
+                error.pos_start = op_node.pos_start
+                error.pos_end = op_node.pos_end
+                return res.failure(error)
+            # No rounding mid-chain: the whole expression completes at
+            # full precision (1.0/3.0*3.0 is 1.0). The node's config still
+            # drives display (string-concat rendering).
+            left = result.set_pos(op_node.pos_start, op_node.pos_end)
+
+        return res.success(left)
+
+    def _apply_binary_op(self, node, left, right):
+        """Applies a non-short-circuit binary operator to evaluated operands.
+
+        Returns (result, error).
+        """
         node_cfg = self._cfg(node)
 
         if node.op_token.type in (
@@ -372,15 +439,7 @@ class Interpreter:
                 {"operator": node.op_token.value or node.op_token.type},
             )
 
-        if error:
-            error.pos_start = node.pos_start
-            error.pos_end = node.pos_end
-            return res.failure(error)
-        else:
-            # No rounding mid-chain: the whole expression completes at
-            # full precision (1.0/3.0*3.0 is 1.0). `node_cfg` still
-            # drives display (string-concat rendering above).
-            return res.success(result.set_pos(node.pos_start, node.pos_end))
+        return result, error
 
     def visit_short_circuit(self, node, left, res, context):
         is_and = node.op_token.value == "and"
@@ -796,7 +855,15 @@ class Interpreter:
         last_value = Empty().set_context(context)
 
         for stmt in node.statement_nodes:
-            value = res.register(self.visit(stmt, context))
+            try:
+                stmt_res = self.visit(stmt, context)
+            except RecursionError:
+                # Report at the innermost statement that can still handle
+                # it, so the diagnostic points at the offending line.
+                return res.failure(
+                    RunTimeError(stmt.pos_start, stmt.pos_end, "RUN151")
+                )
+            value = res.register(stmt_res)
             if res.error:
                 return res
             if res.func_return_value is not None:
@@ -1268,12 +1335,24 @@ class Interpreter:
             return res
 
         if not isinstance(value_to_call, (Function, BuiltinFunction, StructDefinition)):
+            callee = node.node_to_call
+            if isinstance(callee, (VariableAccessNode, ContainerAccessNode)):
+                # A named callee: report the name the user wrote.
+                return res.failure(
+                    RunTimeError(
+                        node.pos_start,
+                        node.pos_end,
+                        "RUN006",
+                        {"name": str(callee)},
+                    )
+                )
+            # Any other expression: describe the value, not the AST.
             return res.failure(
                 RunTimeError(
                     node.pos_start,
                     node.pos_end,
-                    "RUN006",
-                    {"name": str(node.node_to_call)},
+                    "RUN152",
+                    {"type_name": type_spelling(value_to_call)},
                 )
             )
 
@@ -1320,14 +1399,29 @@ class Interpreter:
             return res.success(result)
 
         if isinstance(value_to_call, StructDefinition):
-            instance, err = value_to_call.instantiate(
-                self,
-                args,
-                arg_names,
-                node.pos_start,
-                node.pos_end,
-                arg_is_literal,
-            )
+            # Field defaults are evaluated during construction and may
+            # construct further structs (`struct P { var x = P() }`), so
+            # construction counts against the same call-depth limit.
+            if self.current_call_depth >= self.max_call_depth:
+                return res.failure(
+                    RunTimeError(
+                        node.pos_start,
+                        node.pos_end,
+                        "RUN007",
+                    )
+                )
+            self.current_call_depth += 1
+            try:
+                instance, err = value_to_call.instantiate(
+                    self,
+                    args,
+                    arg_names,
+                    node.pos_start,
+                    node.pos_end,
+                    arg_is_literal,
+                )
+            finally:
+                self.current_call_depth -= 1
             if err:
                 return res.failure(err)
             return res.success(
@@ -1884,11 +1978,17 @@ class Interpreter:
         return import_context
 
     def _module_exports(self, module_context):
-        """Names exported by a module: everything except builtins."""
+        """Names exported by a module: everything it defines itself.
+
+        Builtins and names the module itself imported are excluded, so
+        two modules sharing a dependency never re-export its names.
+        """
+        imported = getattr(module_context, "imported_names", {})
         return {
             name: entry
             for name, entry in module_context.variables.variables.items()
             if not isinstance(entry["value"], BuiltinFunction)
+            and name not in imported
         }
 
     def visit_ImportNode(self, node, context):
@@ -1934,7 +2034,16 @@ class Interpreter:
         # Binding a name in the importer is a rest point: quantize under the
         # IMPORTER's precision config. commit_value is pure, so the module's
         # own stored objects are never touched.
+        imported_names = getattr(context, "imported_names", None)
         for name, entry in selected.items():
+            # Re-importing a name from the same module is a no-op: the
+            # binding already exists and keeps its current value.
+            if (
+                imported_names is not None
+                and imported_names.get(name) == file_path
+                and name in context.variables.variables
+            ):
+                continue
             value = commit_value(entry["value"], self._cfg(node))
             if hasattr(value, "copy") and isinstance(value, (List, Array)):
                 value = value.copy()
@@ -1946,6 +2055,8 @@ class Interpreter:
             )
             if error:
                 return res.failure(error)
+            if imported_names is not None:
+                imported_names[name] = file_path
 
         return res.success(
             Empty().set_context(context).set_pos(node.pos_start, node.pos_end)
@@ -2656,4 +2767,16 @@ class Interpreter:
                 return res.failure(err)
             return res.success(assigned_val)
 
-        return res.failure(RunTimeError(node.pos_start, node.pos_end, "RUN014"))
+        # Only struct fields can be assigned through '.'; built-in
+        # properties such as `.length` are read-only.
+        return res.failure(
+            RunTimeError(
+                node.pos_start,
+                node.pos_end,
+                "RUN153",
+                {
+                    "property": node.property_name.value,
+                    "type_name": type_spelling(obj),
+                },
+            )
+        )

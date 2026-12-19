@@ -1,0 +1,24 @@
+// Recursive and iterative Fibonacci; typed functions and loops.
+// @feature: RUN.functions, RUN.control, TYP.annotations
+fn fib_rec(n : Long) -> Long {
+    if n < 2 { return n }
+    return fib_rec(n - 1) + fib_rec(n - 2)
+}
+
+fn fib_iter(n : Long) -> Long {
+    var a : Long = 0
+    var b : Long = 1
+    for (var i = 0; i < n; i++) {
+        var t = a + b
+        a = b
+        b = t
+    }
+    return a
+}
+
+for (var i = 0; i <= 10; i++) {
+    __write(fib_rec(i), " ")
+}
+__writeln()
+__writeln(fib_iter(50))
+__writeln(fib_rec(20) == fib_iter(20))

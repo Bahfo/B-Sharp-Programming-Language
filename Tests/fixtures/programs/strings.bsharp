@@ -1,0 +1,21 @@
+// String building, indexing, slicing, chars and __format.
+// @feature: RUN.strings, BI.format, LEX.char
+fn reverse(s : String) -> String {
+    var out = ""
+    for (var i = s.length - 1; i >= 0; i--) { out = out + s[i] }
+    return out
+}
+
+fn count_char(s : String, c : Char) -> Long {
+    var n = 0
+    for (var i = 0; i < s.length; i++) { if s[i] == c { n++ } }
+    return n
+}
+
+var word = "racecar"
+__writeln(reverse("hello"))
+__writeln(reverse(word) == word)
+__writeln(count_char("banana", 'a'))
+__writeln("=" * 10)
+__writeln(__format("{0} has {1} letters", word, word.length))
+__writeln(word[0..4], "|", word[4..])

@@ -524,11 +524,12 @@ class NumericValue(Value):
             )
         if isinstance(raw, complex):
             # A real base raised to a fractional power with no real result
-            # (e.g. (-1.0) ^ 0.5) is a math domain error, consistent with
-            # every other float-domain failure in this method.
+            # (e.g. (-1.0) ^ 0.5) is a math domain error: still a
+            # BSharpMathError, reported as "not a real number" (MTH002).
             return None, BSharpMathError(
                 self.pos_start,
                 self.pos_end,
+                "MTH002",
             )
         return self._finish(
             target,
@@ -1894,13 +1895,16 @@ class TupleTypeSpec:
         """
         if self.kind == "hom":
             return [self.slots[0][1]] * n
+        # Check the arity before expanding: slot counts come straight from
+        # the annotation and may be huge, so only a value that actually has
+        # that many elements is ever expanded.
+        total = sum(1 if count is None else count for count, _ in self.slots)
+        if n != total:
+            return None
         flat = []
-        total = 0
         for count, type_spelling in self.slots:
-            reps = 1 if count is None else count
-            total += reps
-            flat.extend([type_spelling] * reps)
-        return flat if n == total else None
+            flat.extend([type_spelling] * (1 if count is None else count))
+        return flat
 
 
 class ErrorInstance(Value):
@@ -1984,6 +1988,10 @@ class Context:
         # (besides container bodies) where `container` may be declared.
         self.is_program_root = is_program_root
         self.variables = EnvironmentVariable(parent.variables if parent else None)
+        # Names bound in this scope by `using`, mapped to the module file
+        # they came from. Imported names are not re-exported by a module,
+        # and importing the same module again is idempotent.
+        self.imported_names = {}
 
 
 class BodyScopeContext(Context):
@@ -2240,6 +2248,9 @@ class EnvironmentVariable:
                         pass
                 return None
         elif isinstance(value, data_type):
+            return None
+        elif data_type is Function and _is_builtin_function(value):
+            # Builtins are function values too: `Function` accepts them.
             return None
         # A literal marker that reaches a mismatching annotation is stale.
         if getattr(value, "_from_literal", False):
@@ -2611,7 +2622,10 @@ class Function(Value):
                 # error on assign - convert explicitly with `cast`).
                 matches = type(return_val) is self.return_type
             else:
-                matches = isinstance(return_val, self.return_type)
+                matches = isinstance(return_val, self.return_type) or (
+                    self.return_type is Function
+                    and _is_builtin_function(return_val)
+                )
             if not matches and not (
                 self.return_type is Empty and isinstance(return_val, Empty)
             ):
@@ -2943,10 +2957,21 @@ class StructInstance(Value):
             )
         return self.environment.assign(name, value, pos_start, pos_end)
 
+    # ids of the struct instances currently being rendered; a struct
+    # reached again while its own repr is active is a reference cycle.
+    _repr_active = set()
+
     def __repr__(self):
-        fields = ", ".join(
-            f"{k}: {v['value']}" for k, v in self.environment.variables.items()
-        )
+        key = id(self)
+        if key in StructInstance._repr_active:
+            return f"{self.struct_name} {{ ... }}"
+        StructInstance._repr_active.add(key)
+        try:
+            fields = ", ".join(
+                f"{k}: {v['value']}" for k, v in self.environment.variables.items()
+            )
+        finally:
+            StructInstance._repr_active.discard(key)
         return f"{self.struct_name} {{ {fields} }}"
 
 
@@ -3036,6 +3061,14 @@ def type_spelling(value):
     if isinstance(value, Array):
         return value._type_spelling()
     return class_spelling(type(value))
+
+
+def _is_builtin_function(value):
+    """True for builtin function values (defined in B_Sharp.builtins,
+    which imports this module, hence the deferred import)."""
+    from B_Sharp.builtins import BuiltinFunction
+
+    return isinstance(value, BuiltinFunction)
 
 
 def resolve_type(name):
@@ -3276,6 +3309,14 @@ def convert_scalar(value, target_name, pos_start=None, pos_end=None):
                 _typesys.FLOAT if isinstance(value.value, float) else _typesys.INT
             )
             payload = _typesys.convert_numeric(value.value, from_kind, target_name)
+            if (
+                is_float_target
+                and math.isinf(payload)
+                and not value._payload_is_inf()
+            ):
+                # A finite value too large for the float target overflows
+                # (MTH001) rather than silently becoming infinity.
+                return None, BSharpMathError(pos_start, pos_end)
             return cls(payload), None
         if isinstance(value, Boolean):
             payload = _typesys.convert_numeric(
@@ -3303,6 +3344,13 @@ def convert_scalar(value, target_name, pos_start=None, pos_end=None):
                 return _fail("RUN136", {"value": value.value})
             if target_name == "Float":
                 number = _typesys.to_f32(number)
+            if math.isinf(number) and text.lstrip("+-").lower() not in (
+                "inf",
+                "infinity",
+            ):
+                # "1e999" overflows; only an explicit "inf" spelling
+                # converts to infinity.
+                return None, BSharpMathError(pos_start, pos_end)
             return cls(number), None
         if isinstance(value, NaN):
             if is_float_target:

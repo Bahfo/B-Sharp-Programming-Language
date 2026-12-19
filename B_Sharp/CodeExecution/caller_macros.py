@@ -94,6 +94,20 @@ def preprocess_pragmas(tokens, file_name):
         macro_tok = tokens[i]
         i += 1
 
+        if macro_tok.value not in CALLER_MACROS:
+            # `!panic`, `!allow`, `!remember` lex as caller macros but have
+            # no directives yet.
+            return (
+                tokens,
+                cfg,
+                B_SharpSyntaxError(
+                    macro_tok.pos_start,
+                    macro_tok.pos_end,
+                    "SYN095",
+                    {"name": macro_tok.value},
+                ),
+            )
+
         directive_tok = tokens[i] if i < n else None
         if directive_tok is None or directive_tok.type not in (
             TOKEN_IDENTIFIER,
@@ -105,7 +119,7 @@ def preprocess_pragmas(tokens, file_name):
                 B_SharpSyntaxError(
                     macro_tok.pos_start,
                     macro_tok.pos_end,
-                    "SYN068",
+                    "SYN094",
                 ),
             )
 
