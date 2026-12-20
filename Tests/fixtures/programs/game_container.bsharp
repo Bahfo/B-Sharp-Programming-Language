@@ -1,9 +1,9 @@
 // Containers: members, const members, methods with self, nesting.
 // @feature: RUN.containers, SEM.const, RUN.try
 container Game {
-    var score : Long = 0
-    const MAX : Long = 3
-    fn add(points : Long) {
+    var score : Integer = 0
+    const MAX : Integer = 3
+    fn add(points : Integer) {
         if self.score + points > self.MAX * 10 { return false }
         self.score = self.score + points
         return true

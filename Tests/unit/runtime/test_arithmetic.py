@@ -31,7 +31,7 @@ LONG_MIN_EXPR = "(-9223372036854775807 - 1)"
 )
 def test_integer_arithmetic(src, value):
     expect_value(src, value)
-    expect_type(src, "Long")
+    expect_type(src, "Integer")
 
 
 @feature("RUN.int_arith")
@@ -44,11 +44,8 @@ def test_integer_arithmetic(src, value):
         f"-{LONG_MIN_EXPR}",
         "9223372036854775808",
         "99999999999999999999",
-        "var x : Short = 127\nx + 1b",
-        "var x : Short = -128\n-x",
-        "var x : Integer = 2147483647\nx + 1i",
-        "var x : Single = 32767\nx + 1s",
-        "128b",
+        "var x : Integer = 9223372036854775807\nx + 1",
+        f"var x : Integer = {LONG_MIN_EXPR}\n-x",
     ],
 )
 def test_integer_overflow_is_mth001(src):
@@ -56,10 +53,9 @@ def test_integer_overflow_is_mth001(src):
 
 
 @feature("RUN.int_arith")
-def test_mixed_width_promotes_before_checking():
-    # Short + Long promotes to Long, so 127b + 1 does not overflow
-    expect_value("var x : Short = 127\nx + 1", "128")
-    expect_type("var x : Short = 127\nx + 1", "Long")
+def test_mixed_integer_and_float_promotes_to_float():
+    expect_value("var x : Integer = 127\nx + 1.5", "128.5")
+    expect_type("var x : Integer = 127\nx + 1.5", "Float")
 
 
 @feature("RUN.float_arith")
@@ -72,8 +68,7 @@ def test_mixed_width_promotes_before_checking():
         ("2.5 * 4", "10.0"),
         ("1 + 0.5", "1.5"),
         ("1.0 / 3.0 * 3.0", "1.0"),
-        ("1.5f + 1.5f", "3.0"),
-        ("0.1f + 0.2f", "0.3"),
+        ("16777217.0 + 0", "16777217.0"),  # 64-bit: no binary32 rounding
         ("-0.0", "-0.0"),
         ("1e308 * 1", "1e+308"),
     ],
@@ -85,8 +80,8 @@ def test_float_arithmetic(src, value):
 @feature("RUN.float_arith")
 @pytest.mark.parametrize(
     "src",
-    ["1e308 + 1e308", "1.7976931348623157e308 * 2", "1e999", "-1e999", "1e39f",
-     "var x : Float = 1e39", "var x : Double = 1e999", "var x = 1e308 * 10"],
+    ["1e308 + 1e308", "1.7976931348623157e308 * 2", "1e999", "-1e999",
+     "var x : Float = 1e999", "var x = 1e308 * 10"],
 )
 def test_float_overflow_is_mth001(src):
     expect_error(src, "MTH001")

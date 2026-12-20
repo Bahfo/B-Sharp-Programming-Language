@@ -83,7 +83,7 @@ Every value belongs to exactly one comparison domain:
 
 | Domain | Members | `==` / `!=` / `is` | `<` `>` `<=` `>=` |
 |---|---|---|---|
-| numeric | `Short` `Single` `Integer` `Long` `Float` `Double` `Bool` `NaN` `Inf` | defined | defined |
+| numeric | `Integer` `Float` `Bool` `NaN` `Inf` (0.2.0; was also `Short` `Single` `Long` `Double`) | defined | defined |
 | text | `String` | defined | defined (lexicographic) |
 | char | `Char` | defined | defined (code point) |
 | empty | `Empty` (`none`) | defined (identity of the null value) | rejected |
@@ -151,8 +151,8 @@ Rules:
 - R4.3 Integer `%` raises `MTH001` only for the `MIN / -1` case.
 - R4.4 `++` / `--` raise `MTH001` when the result leaves the variable's type
   range.
-- R4.5 An integer literal that does not fit its literal type (default `Long`,
-  or the suffix type) raises `MTH001`.
+- R4.5 An integer literal that does not fit its literal type (`Integer`,
+  64-bit, since 0.2.0; was `Long` or the suffix type) raises `MTH001`.
 - R4.6 `~` (modulo), `/` (true division), float arithmetic and explicit
   `cast` conversions are unchanged.
 - R4.7 `MTH001` is the existing catalogue entry, so no new error code is

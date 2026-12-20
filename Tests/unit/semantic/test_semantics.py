@@ -74,7 +74,7 @@ def test_function_parameters_are_local_copies():
         ("struct P { var x = 0 }\nstruct P { var y = 0 }", "ASN001"),
         ("var __writeln = 1", "ASN001"),
         ("fn f(a) { var a = 1 }\nf(1)", "ASN001"),
-        ("fn foo(foo : Long) { return foo }", "SHD001"),
+        ("fn foo(foo : Integer) { return foo }", "SHD001"),
     ],
 )
 def test_name_errors(src, code):
@@ -104,7 +104,7 @@ def test_inner_scope_may_shadow_outer_name():
         ("const x = [[1]]\nx[0][0] = 2", "MOD001"),
         ("const x", "SYN020"),
         ("struct P { const k = 0 }\nvar p = P()\np.k = 1", "MOD002"),
-        ("struct S { var a : Long\nconst b : Long = 99 }\nvar s = S(b = 5)", "MOD002"),
+        ("struct S { var a : Integer\nconst b : Integer = 99 }\nvar s = S(b = 5)", "MOD002"),
         ("container A { const v = 1 }\nA::v = 2", "MOD002"),
     ],
 )
@@ -116,7 +116,7 @@ def test_const_violations(src, code):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("const x : Long = 3\nx * 2", "6"),
+        ("const x : Integer = 3\nx * 2", "6"),
         ("const x = [[1]]\nvar y = x[0]\ny[0] = 9\nx", "[[1]]"),
         ("const x = [1, 2]\nvar y = x\ny.push(3)\ny", "[1, 2, 3]"),
         ("const k : Integer\nk", "0"),
@@ -159,8 +159,8 @@ def test_first_class_functions(src, value):
     [
         ("!pragma enforce\nvar x = 1", "SYN075"),
         ("!pragma enforce\nconst x = 1", "SYN075"),
-        ("!pragma enforce\nfn f(a) -> Long { return a }", "SYN076"),
-        ("!pragma enforce\nfn f(a : Long) { return a }", "SYN077"),
+        ("!pragma enforce\nfn f(a) -> Integer { return a }", "SYN076"),
+        ("!pragma enforce\nfn f(a : Integer) { return a }", "SYN077"),
         ("!pragma enforce\nfor (var i = 0; i < 1; i++) { }", "SYN075"),
         ("!pragma enforce everything", "SYN079"),
     ],
@@ -173,9 +173,9 @@ def test_enforce_requires_annotations(src, code):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("!pragma enforce\nvar x : Long = 1\nx", "1"),
-        ("!pragma enforce\nfn f(a : Long) -> Long { return a + 1 }\nf(1)", "2"),
-        ("!pragma enforce\nfor (var i : Long = 0; i < 2; i++) { }\n5", "5"),
+        ("!pragma enforce\nvar x : Integer = 1\nx", "1"),
+        ("!pragma enforce\nfn f(a : Integer) -> Integer { return a + 1 }\nf(1)", "2"),
+        ("!pragma enforce\nfor (var i : Integer = 0; i < 2; i++) { }\n5", "5"),
         ("!pragma enforce\n!pragma enforce\n1", "1"),
         ("var x = 1\nx", "1"),
     ],

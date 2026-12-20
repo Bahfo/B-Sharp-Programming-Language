@@ -71,12 +71,12 @@
   },
   "B# var": {
     "prefix": "var",
-    "body": "var ${1:name} : ${2:Long} = ${0:value}",
+    "body": "var ${1:name} : ${2:Integer} = ${0:value}",
     "description": "B# variable declaration"
   },
   "B# const": {
     "prefix": "const",
-    "body": "const ${1:name} : ${2:Long} = ${0:value}",
+    "body": "const ${1:name} : ${2:Integer} = ${0:value}",
     "description": "B# constant declaration"
   },
   "B# struct": {
@@ -96,7 +96,7 @@
   },
   "B# fn": {
     "prefix": ["fn", "function"],
-    "body": ["fn ${1:name}(${2:params}) -> ${3:Long} {", "\treturn ${0}", "}"],
+    "body": ["fn ${1:name}(${2:params}) -> ${3:Integer} {", "\treturn ${0}", "}"],
     "description": "B# function definition"
   },
   "B# and": {
@@ -149,35 +149,15 @@
     "body": "Bool",
     "description": "B# type"
   },
-  "B# Short": {
-    "prefix": "Short",
-    "body": "Short",
-    "description": "B# type (8-bit int)"
-  },
-  "B# Single": {
-    "prefix": "Single",
-    "body": "Single",
-    "description": "B# type (16-bit int)"
-  },
   "B# Integer": {
     "prefix": "Integer",
     "body": "Integer",
     "description": "B# type (32-bit int)"
   },
-  "B# Long": {
-    "prefix": "Long",
-    "body": "Long",
-    "description": "B# type (64-bit int)"
-  },
   "B# Float": {
     "prefix": "Float",
     "body": "Float",
     "description": "B# type (32-bit float)"
-  },
-  "B# Double": {
-    "prefix": "Double",
-    "body": "Double",
-    "description": "B# type (64-bit float)"
   },
   "B# Char": {
     "prefix": "Char",
@@ -201,7 +181,7 @@
   },
   "B# Tuple": {
     "prefix": "Tuple",
-    "body": "Tuple(${1:Long, String})",
+    "body": "Tuple(${1:Integer, String})",
     "description": "B# tuple type annotation"
   },
   "B# Function type": {
@@ -219,34 +199,14 @@
     "body": "NaN",
     "description": "B# type (not-a-number singleton)"
   },
-  "B# Short array": {
-    "prefix": "Short[]",
-    "body": "Short[]",
-    "description": "B# array type"
-  },
-  "B# Single array": {
-    "prefix": "Single[]",
-    "body": "Single[]",
-    "description": "B# array type"
-  },
   "B# Integer array": {
     "prefix": "Integer[]",
     "body": "Integer[]",
     "description": "B# array type"
   },
-  "B# Long array": {
-    "prefix": "Long[]",
-    "body": "Long[]",
-    "description": "B# array type"
-  },
   "B# Float array": {
     "prefix": "Float[]",
     "body": "Float[]",
-    "description": "B# array type"
-  },
-  "B# Double array": {
-    "prefix": "Double[]",
-    "body": "Double[]",
     "description": "B# array type"
   },
   "B# Char array": {
@@ -309,34 +269,14 @@
     "body": "__is_Numeric(${1:value})",
     "description": "B# builtin type predicate"
   },
-  "B# __is_Short": {
-    "prefix": "__is_Short",
-    "body": "__is_Short(${1:value})",
-    "description": "B# builtin type predicate"
-  },
-  "B# __is_Single": {
-    "prefix": "__is_Single",
-    "body": "__is_Single(${1:value})",
-    "description": "B# builtin type predicate"
-  },
   "B# __is_Integer": {
     "prefix": "__is_Integer",
     "body": "__is_Integer(${1:value})",
     "description": "B# builtin type predicate"
   },
-  "B# __is_Long": {
-    "prefix": "__is_Long",
-    "body": "__is_Long(${1:value})",
-    "description": "B# builtin type predicate"
-  },
   "B# __is_Float": {
     "prefix": "__is_Float",
     "body": "__is_Float(${1:value})",
-    "description": "B# builtin type predicate"
-  },
-  "B# __is_Double": {
-    "prefix": "__is_Double",
-    "body": "__is_Double(${1:value})",
     "description": "B# builtin type predicate"
   },
   "B# __is_Empty": {
@@ -349,15 +289,15 @@
     "body": "__is_Bool(${1:value})",
     "description": "B# builtin type predicate"
   },
-  "B# __to_Long": {
-    "prefix": "__to_Long",
-    "body": "__to_Long(${1:value})",
-    "description": "B# builtin: convert to Long"
+  "B# __to_Integer": {
+    "prefix": "__to_Integer",
+    "body": "__to_Integer(${1:value})",
+    "description": "B# builtin: convert to Integer"
   },
-  "B# __to_Double": {
-    "prefix": "__to_Double",
-    "body": "__to_Double(${1:value})",
-    "description": "B# builtin: convert to Double"
+  "B# __to_Float": {
+    "prefix": "__to_Float",
+    "body": "__to_Float(${1:value})",
+    "description": "B# builtin: convert to Float"
   },
   "B# __to_String": {
     "prefix": "__to_String",
@@ -367,7 +307,7 @@
   "B# __time__": {
     "prefix": "__time__",
     "body": "__time__()",
-    "description": "B# builtin: current timestamp as Double"
+    "description": "B# builtin: current timestamp as Float"
   },
   "B# !pragma enforce": {
     "prefix": "!pragma enforce",
@@ -431,7 +371,7 @@
   },
   "B# cast": {
     "prefix": "cast",
-    "body": "cast(${1:value}, ${2|Short,Single,Integer,Long,Float,Double,Char,String,Bool|})",
+    "body": "cast(${1:value}, ${2|Integer,Float,Char,String,Bool|})",
     "description": "B# cast(value, Type) conversion"
   },
   "B# Error": {

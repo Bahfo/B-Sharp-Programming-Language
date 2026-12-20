@@ -116,12 +116,12 @@ ERROR_CATALOG = {
     "SYN017": {
         "name": "Syntax Error",
         "message": "Expected type identifier after ':'",
-        "hint": "Specify the variable type after the colon (e.g., 'var x: Long')",
+        "hint": "Specify the variable type after the colon (e.g., 'var x: Integer')",
     },
     "SYN018": {
         "name": "Syntax Error",
         "message": "Unknown data type '{type_name}'",
-        "hint": "Valid types are: Bool, Short, Single, Integer, Long, Float, Double, Char, String, Empty, List, Inf, NaN, Function, Tuple, Long[], Double[], String[], Char[], Bool[], Empty[]",
+        "hint": "Valid types are: Bool, Integer, Float, Char, String, Empty, List, Inf, NaN, Function, Tuple, Integer[], Float[], String[], Char[], Bool[], Empty[]",
     },
     "SYN019": {
         "name": "Syntax Error",
@@ -343,12 +343,12 @@ ERROR_CATALOG = {
     "SYN060": {
         "name": "Syntax Error",
         "message": "Expected parameter name identifier",
-        "hint": "Add a parameter name (e.g., 'fn func(x: Long)')",
+        "hint": "Add a parameter name (e.g., 'fn func(x: Integer)')",
     },
     "SYN061": {
         "name": "Syntax Error",
         "message": "Expected type identifier after ':'",
-        "hint": "Specify the parameter type (e.g., 'x: Long')",
+        "hint": "Specify the parameter type (e.g., 'x: Integer')",
     },
     "SYN062": {
         "name": "Syntax Error",
@@ -420,12 +420,12 @@ ERROR_CATALOG = {
     "SYN075": {
         "name": "Syntax Error",
         "message": "'!pragma enforce' requires a type annotation for '{var_names}'.",
-        "hint": "Declare variables with an explicit type: 'var x : Long = ...'",
+        "hint": "Declare variables with an explicit type: 'var x : Integer = ...'",
     },
     "SYN076": {
         "name": "Syntax Error",
         "message": "'!pragma enforce' requires a type for parameter '{param}' of '{func}'.",
-        "hint": "Declare function parameters with an explicit type: '(value : Long)'",
+        "hint": "Declare function parameters with an explicit type: '(value : Integer)'",
     },
     "SYN077": {
         "name": "Syntax Error",
@@ -452,27 +452,22 @@ ERROR_CATALOG = {
     "SYN081": {
         "name": "Syntax Error",
         "message": "Malformed tuple type annotation: {reason}",
-        "hint": "Valid forms: Tuple, Tuple(), Tuple(Long), Tuple(4 : Long), Tuple(Long, String), Tuple(2 : Long, 3 : String)",
+        "hint": "Valid forms: Tuple, Tuple(), Tuple(Integer), Tuple(4 : Integer), Tuple(Integer, String), Tuple(2 : Integer, 3 : String)",
     },
     "SYN082": {
         "name": "Syntax Error",
         "message": "Character literal must hold exactly one character, got {length}",
         "hint": "Use a single character ('a') or a double-quoted String for longer text",
     },
-    "SYN083": {
-        "name": "Syntax Error",
-        "message": "Invalid numeric suffix '{suffix}' for this literal",
-        "hint": "Integer suffixes are L, i, s, b (e.g. 5i); float suffixes are f, D (e.g. 1.5f)",
-    },
     "SYN084": {
         "name": "Syntax Error",
         "message": "Malformed cast expression: {reason}",
-        "hint": "Use cast(value, Type), e.g. cast(x, Double)",
+        "hint": "Use cast(value, Type), e.g. cast(x, Float)",
     },
     "SYN085": {
         "name": "Syntax Error",
         "message": "Invalid cast target '{type_name}'",
-        "hint": "cast() targets must be scalar: Short, Single, Integer, Long, Float, Double, Char, String or Bool",
+        "hint": "cast() targets must be scalar: Integer, Float, Char, String or Bool",
     },
     # ==================== CONTAINER ERRORS ====================
     "SYN086": {
@@ -534,6 +529,16 @@ ERROR_CATALOG = {
         "name": "Syntax Error",
         "message": "Unknown preprocessor directive '{name}'.",
         "hint": "Supported directives: ifver, ifdef, ifndef, else, endif, define.",
+    },
+    "SYN107": {
+        "name": "Syntax Error",
+        "message": "Type '{name}' was removed in B# 0.2.0",
+        "hint": "Use '{replacement}' instead: B# numbers are Integer (64-bit) and Float (64-bit)",
+    },
+    "SYN108": {
+        "name": "Syntax Error",
+        "message": "Numeric suffix '{suffix}' was removed in B# 0.2.0",
+        "hint": "Write the number without a suffix: whole numbers are Integer, numbers with a '.' are Float; use cast() to convert",
     },
     "SYN098": {
         "name": "Syntax Error",
@@ -605,7 +610,7 @@ ERROR_CATALOG = {
     # Increment/Decrement Errors
     "RUN005": {
         "name": "RunTime Error",
-        "message": "Increment/decrement operations are only supported on integer types (Short, Single, Integer, Long)",
+        "message": "Increment/decrement operations are only supported on Integer values",
         "hint": "Use ++ or -- only on integer variables",
     },
     # Function Call Errors
@@ -702,7 +707,7 @@ ERROR_CATALOG = {
     # Type Errors
     "RUN021": {
         "name": "RunTime Error",
-        "message": "{label} must be an integer (Short, Single, Integer or Long)",
+        "message": "{label} must be an Integer",
         "hint": "Convert the value to an integer before using it as an index",
     },
     # Method Errors

@@ -9,9 +9,9 @@ class NumberNode:
         if getattr(token, "literal_type", None) is not None:
             self.literal_type = token.literal_type
         elif getattr(token, "type", None) == "FLOAT":
-            self.literal_type = "Double"
+            self.literal_type = "Float"
         else:
-            self.literal_type = "Long"
+            self.literal_type = "Integer"
         self.pos_start = token.pos_start
         self.pos_end = token.pos_end
 

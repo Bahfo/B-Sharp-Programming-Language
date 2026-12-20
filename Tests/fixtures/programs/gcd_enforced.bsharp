@@ -1,14 +1,14 @@
 !pragma enforce
 // Fully annotated program under !pragma enforce.
 // @feature: SEM.enforce, RUN.div
-fn gcd(a : Long, b : Long) -> Long {
+fn gcd(a : Integer, b : Integer) -> Integer {
     while b != 0 {
-        var t : Long = b
+        var t : Integer = b
         b = a ~ b
         a = t
     }
     return a
 }
-fn lcm(a : Long, b : Long) -> Long { return a % gcd(a, b) * b }
+fn lcm(a : Integer, b : Integer) -> Integer { return a % gcd(a, b) * b }
 __writeln(gcd(48, 18))
 __writeln(lcm(4, 6))

@@ -103,7 +103,7 @@ def test_imported_values_are_copies(modules):
 
 def test_importer_pragmas_do_not_leak_into_module(modules):
     # main enforces types; the module (no pragma) may still use untyped vars
-    outcome = main_in(modules, '!pragma enforce\nusing "lib.bsharp"\nvar r : Long = a\nr')
+    outcome = main_in(modules, '!pragma enforce\nusing "lib.bsharp"\nvar r : Integer = a\nr')
     assert outcome.ok and outcome.value_repr == "1"
 
 

@@ -150,7 +150,7 @@ class Interpreter:
         # rest (stored, returned, bound, compared, tested, displayed).
         value = node.token.value
         literal_type = getattr(node, "literal_type", None) or (
-            "Double" if isinstance(value, float) else "Long"
+            "Float" if isinstance(value, float) else "Integer"
         )
         spec = _typesys.TYPES[literal_type]
         if spec.kind == _typesys.INT and not _typesys.fits_signed(value, spec.bits):
@@ -187,7 +187,7 @@ class Interpreter:
         raw = raw_node.token.value
         if isinstance(raw, float):
             return False, None, None
-        literal_type = getattr(raw_node, "literal_type", None) or "Long"
+        literal_type = getattr(raw_node, "literal_type", None) or "Integer"
         spec = _typesys.TYPES[literal_type]
         if spec.kind != _typesys.INT:
             return False, None, None
@@ -232,21 +232,15 @@ class Interpreter:
     def _type_numeric_literal(self, num_node, target_name, context, decl_node):
         """Builds a signed numeric literal directly as the declared type.
 
-        Implements annotation narrowing (`var x : Integer = 5`,
-        `var x : Short = -128`): kind-strict — an int literal narrows only
-        into an int type (and must fit the range), a float literal only
-        into a float type. Anything else is an ASN005 assignment error.
-
-        Consistent wrap rule: a literal whose own type already equals the
-        target (e.g. `200b` for `Short`) behaves exactly like its weak
-        declaration — the payload wraps/rounds into the type instead of
-        being range-rejected.
+        Kind-strict (`var x : Integer = 5`): an int literal is accepted
+        only for Integer, a float literal only for Float. Anything else is
+        an ASN005 assignment error.
         """
         sign, raw_node = signed_literal_parts(num_node)
         raw = raw_node.token.value
         signed_raw = sign * raw
         literal_type = getattr(raw_node, "literal_type", None) or (
-            "Double" if isinstance(raw, float) else "Long"
+            "Float" if isinstance(raw, float) else "Integer"
         )
         if literal_type == target_name:
             if _typesys.TYPES[target_name].kind == _typesys.INT and not (
@@ -498,7 +492,7 @@ class Interpreter:
                     neg_one = type(operand)(-1)
                     bad = None
                 else:
-                    neg_one = Long(-1)
+                    neg_one = Integer(-1)
                     bad = self._first_unnegatable(operand)
                 if bad is not None:
                     # Negating a list negates each element, so an element
@@ -557,7 +551,7 @@ class Interpreter:
             elif isinstance(element, (List, Array)):
                 res, error = cls._negate_list(element)
             else:
-                res, error = element.multiplication(Long(-1))
+                res, error = element.multiplication(Integer(-1))
             if error:
                 return None, error
             new_elements.append(res)
@@ -1620,7 +1614,7 @@ class Interpreter:
                 size = len(obj.elements)
             else:
                 size = len(obj.list_of_elements)
-            return res.success(Long(size).set_context(context).set_pos(*pos))
+            return res.success(Integer(size).set_context(context).set_pos(*pos))
 
         if isinstance(obj, StructInstance):
             field_val, err = obj.get_field(_property, node.pos_start, node.pos_end)
@@ -2167,7 +2161,7 @@ class Interpreter:
         )
 
     def _require_int(self, value, node, label="Index"):
-        """Converts a runtime integer (Short/Single/Integer/Long) to a
+        """Converts a runtime integer (Integer) to a
         Python int.
 
         Booleans and floats are rejected; fixed-width integers pass

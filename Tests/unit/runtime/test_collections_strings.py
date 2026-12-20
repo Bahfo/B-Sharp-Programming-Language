@@ -174,12 +174,12 @@ def test_tuple_errors(src, code):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("5.type", '"Long"'), ("5b.type", '"Short"'), ("1.5f.type", '"Float"'),
+        ("5.type", '"Integer"'), ("(1.5).type", '"Float"'),
         ('"s".type', '"String"'), ("'c'.type", '"Char"'), ("true.type", '"Bool"'),
         ("none.type", '"Empty"'), ("nan.type", '"NaN"'), ("inf.type", '"Inf"'),
-        ("[1].type", '"List"'), ("var a : Long[] = [1]\na.type", '"Array"'),
+        ("[1].type", '"List"'), ("var a : Integer[] = [1]\na.type", '"Array"'),
         ("__writeln.type", '"Function"'), ("fn f() { }\nf.type", '"Function"'),
-        ("struct Pt { var x : Long }\nPt.type", '"StructDefinition"'),
+        ("struct Pt { var x : Integer }\nPt.type", '"StructDefinition"'),
         ("[1, 2].size", "2"), ("(1, 2, 3).size", "3"),
     ],
 )
@@ -205,7 +205,7 @@ def test_unknown_property_is_run010(src):
         ("var x = 1\n++x\nx", "2"),
         ("var x = 1\n--x\nx", "0"),
         ("var x = 1\nx++\nx++\n++x\n--x\nx", "3"),
-        ("var x : Short = 126\nx++\nx", "127"),
+        ("var x : Integer = 126\nx++\nx", "127"),
         ("var i = 0\nwhile i < 5 { i++ }\ni", "5"),
     ],
 )
@@ -217,8 +217,8 @@ def test_increment(src, value):
 @pytest.mark.parametrize(
     "src, code",
     [
-        ("var x : Short = 127\nx++", "MTH001"),
-        ("var x : Short = -128\nx--", "MTH001"),
+        ("var x : Integer = 9223372036854775807\nx++", "MTH001"),
+        ("var x : Integer = -9223372036854775807 - 1\nx--", "MTH001"),
         ("var x = 9223372036854775807\nx++", "MTH001"),
         ('var s = "a"\ns++', "RUN005"),
         ("var f = 1.5\nf++", "RUN005"),
@@ -273,7 +273,7 @@ def test_control_flow(src, value):
         ("return 1", "RUN008"),
         ("for (var i = 0; 1 / 0; i++) { }", "RUN100"),
         ("for (var i = 0; i < 1; 1 / 0) { }", "RUN100"),
-        ("for (var i : Short = 0; i < 200; i++) { }", "MTH001"),
+        ("for (var i = 9223372036854775806; i > 0; i++) { }", "MTH001"),
     ],
 )
 def test_control_flow_errors(src, code):

@@ -266,12 +266,8 @@ def _predicate(name, cls):
 
 
 _is_numeric = _predicate("is_Numeric", NumericValue)
-_is_short = _predicate("is_Short", Short)
-_is_single = _predicate("is_Single", Single)
 _is_integer = _predicate("is_Integer", Integer)
-_is_long = _predicate("is_Long", Long)
 _is_float = _predicate("is_Float", Float)
-_is_double = _predicate("is_Double", Double)
 _is_char = _predicate("is_Char", Char)
 
 
@@ -288,13 +284,13 @@ def _is_bool(args, context, call_node):
 
 
 def _convert_to(args, context, call_node, func_name, target):
-    """Shared implementation for `__to_Long` / `__to_Double`."""
+    """Shared implementation for `__to_Integer` / `__to_Float`."""
     if len(args) != 1:
         return None, RunTimeError(None, None, "RUN135", {"function_name": func_name})
     val = args[0]
-    if target == "Long" and isinstance(val, Long):
+    if target == "Integer" and isinstance(val, Integer):
         return val, None
-    if target == "Double" and isinstance(val, Double):
+    if target == "Float" and isinstance(val, Float):
         return val, None
     converted, error = convert_scalar(val, target)
     if error:
@@ -302,12 +298,12 @@ def _convert_to(args, context, call_node, func_name, target):
     return converted, None
 
 
-def _to_long(args, context, call_node):
-    return _convert_to(args, context, call_node, "to_Long", "Long")
+def _to_integer(args, context, call_node):
+    return _convert_to(args, context, call_node, "to_Integer", "Integer")
 
 
-def _to_double(args, context, call_node):
-    return _convert_to(args, context, call_node, "to_Double", "Double")
+def _to_float(args, context, call_node):
+    return _convert_to(args, context, call_node, "to_Float", "Float")
 
 
 def _to_string(args, context, call_node):
@@ -339,7 +335,7 @@ def _time_(args, context, call_node):
         return None, RunTimeError(None, None, "RUN138")
     # Full-resolution timestamp: it comes to rest (stored, returned,
     # displayed) at the precision pragma like every other value.
-    return Double(time.time())
+    return Float(time.time())
 
 
 BUILTIN_FUNCTIONS = {
@@ -351,16 +347,12 @@ BUILTIN_FUNCTIONS = {
     "__is_String": _is_string,
     "__is_Char": _is_char,
     "__is_Numeric": _is_numeric,
-    "__is_Short": _is_short,
-    "__is_Single": _is_single,
     "__is_Integer": _is_integer,
-    "__is_Long": _is_long,
     "__is_Float": _is_float,
-    "__is_Double": _is_double,
     "__is_Empty": _is_empty,
     "__is_Bool": _is_bool,
-    "__to_Long": _to_long,
-    "__to_Double": _to_double,
+    "__to_Integer": _to_integer,
+    "__to_Float": _to_float,
     "__to_String": _to_string,
     "__time__": _time_,
 }

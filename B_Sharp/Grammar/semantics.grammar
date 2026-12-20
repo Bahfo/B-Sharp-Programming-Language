@@ -41,18 +41,17 @@ keyword        = "is" | "do" | "or" | "if" | "fn" | "try" | "var" |
                | "return" | "struct" | "pragma" | "continue" | 
                | "function" | "container" | "self" .
 
-type_keyword   = "Inf" | "NaN" | "List" | "Bool" | "Long" | "Char"
-               | "Empty" | "Tuple" | "Short" | "Float" | "Single"
-               | "Double" | "String" | "Integer" | "Function" .
+type_keyword   = "Inf" | "NaN" | "List" | "Bool" | "Char"
+               | "Empty" | "Tuple" | "Float" | "String" | "Integer"
+               | "Function" .
+(* Removed in 0.2.0: "Short", "Single", "Long", "Double" (SYN107). *)
 
-int_literal    = digits , [ int_suffix ] .
-float_literal  = digits , "." , digits , [ exponent ] , [ float_suffix ]
-               | digits , exponent , [ float_suffix ] .
+int_literal    = digits .
+float_literal  = digits , "." , digits , [ exponent ]
+               | digits , exponent .
 digits         = digit , { digit } .
 exponent       = ( "e" | "E" ) , [ "+" | "-" ] , digits .
-int_suffix      = "i" | "s" | "b" | "L" .
-               | "I" | "S" | "B" .
-float_suffix   = "f" | "D" | "F" .
+(* Removed in 0.2.0: literal suffixes l i s b f d, any case (SYN108). *)
 
 string_literal = '"' , { string_char } , '"' .
 string_char    = escape | any_char_except_quote_backslash_newline .

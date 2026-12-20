@@ -8,7 +8,7 @@ __writeln(safe_div(1, 0))
 var log = []
 var inputs = ["12", "x", "7"]
 for (var i = 0; i < inputs.length; i++) {
-    try { log.push(cast(inputs[i], Long) * 2) } catch (RunTimeError e) { log.push(e.line) }
+    try { log.push(cast(inputs[i], Integer) * 2) } catch (RunTimeError e) { log.push(e.line) }
 }
 __writeln(log)
 try { var big = 9223372036854775807 + 1 } catch (BSharpMathError e) { __writeln(e.name) }

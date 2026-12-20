@@ -6,7 +6,7 @@ fn reverse(s : String) -> String {
     return out
 }
 
-fn count_char(s : String, c : Char) -> Long {
+fn count_char(s : String, c : Char) -> Integer {
     var n = 0
     for (var i = 0; i < s.length; i++) { if s[i] == c { n++ } }
     return n

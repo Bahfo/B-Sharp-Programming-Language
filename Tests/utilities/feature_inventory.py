@@ -22,10 +22,9 @@ with the outcome of every tagged test. Status meanings in the report:
 
 FEATURES = [
     # ------------------------------------------------------------- lexer
-    ("LEX.int", "lexer", "Integer literals (default Long)", "lexer.py:numberize"),
+    ("LEX.int", "lexer", "Integer literals (default Integer)", "lexer.py:numberize"),
     ("LEX.float", "lexer", "Float literals incl. scientific notation", "lexer.py:numberize"),
-    ("LEX.suffix", "lexer", "Numeric type suffixes b s i L f d", "lexer.py:numberize, typesys.SUFFIX_TO_TYPE"),
-    ("LEX.string", "lexer", "Double-quoted strings and escapes", "lexer.py:stringnize"),
+    ("LEX.string", "lexer", "Float-quoted strings and escapes", "lexer.py:stringnize"),
     ("LEX.char", "lexer", "Single-quoted character literals", "lexer.py:charnize"),
     ("LEX.ident", "lexer", "Identifiers, keywords, type keywords", "lexer.py:identifiers, tokens.py"),
     ("LEX.operators", "lexer", "Operators and punctuation", "lexer.py:tokenize"),
@@ -57,11 +56,11 @@ FEATURES = [
     ("PAR.ifver", "parser", "[#ifver] OS-conditional blocks", "parser.py:_check_version"),
     ("PAR.ifdef", "parser", "[#ifdef]/[#ifndef]/[#else]/[#define] and -D NAME", "parser.py:_conditional_block, _define; bsharp.py -D"),
     # -------------------------------------------------------- type system
-    ("TYP.table", "types", "Type table: i8 i16 i32 i64 float double i1 ptr", "typesys.TYPES"),
+    ("TYP.table", "types", "Type table: Integer i64, Float double, i1, ptr", "typesys.TYPES"),
     ("TYP.promotion", "types", "Numeric promotion rules", "typesys.promote"),
-    ("TYP.ranges", "types", "Integer ranges, wrap/fit helpers", "typesys.wrap_signed/fits_signed"),
-    ("TYP.f32", "types", "binary32 rounding and display", "typesys.to_f32/f32_repr"),
-    ("TYP.annotations", "types", "Strict annotations and literal narrowing", "instances.EnvironmentVariable, typesys.context_literal"),
+    ("TYP.ranges", "types", "64-bit Integer range, wrap/fit helpers", "typesys.wrap_signed/fits_signed"),
+    ("TYP.annotations", "types", "Strict annotations", "instances.EnvironmentVariable, typesys.context_literal"),
+    ("TYP.removed", "types", "Removed type names and suffixes report SYN107/SYN108", "lexer.py:identifiers/numberize, tokens.REMOVED_TYPE_NAMES"),
     ("TYP.arrays", "types", "Typed arrays (T[], T[][])", "instances.Array"),
     ("TYP.tuples", "types", "Tuple type specs", "instances.TupleTypeSpec"),
     ("TYP.special", "types", "Empty, NaN, Inf, Bool, Char, String, Function", "instances.py"),
@@ -101,7 +100,7 @@ FEATURES = [
     ("BI.format", "builtins", "__format", "builtins.py"),
     ("BI.read", "builtins", "__read / __readln", "builtins.py"),
     ("BI.is", "builtins", "__is_<Type> predicates", "builtins.py"),
-    ("BI.to", "builtins", "__to_Long / __to_Double / __to_String", "builtins.py"),
+    ("BI.to", "builtins", "__to_Integer / __to_Float / __to_String", "builtins.py"),
     ("BI.time", "builtins", "__time__", "builtins.py"),
     ("BI.protocol", "builtins", "Builtins as values (==, operators, Function)", "builtins.BuiltinFunction"),
     # ------------------------------------------------------- diagnostics
@@ -132,16 +131,11 @@ STATUS = {
     "SDK.build": "env_limited",
 }
 
-KNOWN_DEFECTS = {
-    "D006": {
-        "title": "Typed arrays never narrow numeric literals",
-        "where": "instances.Array element validation (declaration, index store, push, arguments)",
-        "expected": "the scalar rule: `var a : Short[] = [1, 2]` narrows like `var x : Short = 1`",
-        "actual": "RUN118 'Expected Short[] element, got Long' (also Single/Integer/Float/Double arrays)",
-        "class": "unresolved (inconsistent with scalar annotation narrowing; needs owner decision)",
-        "features": ["TYP.arrays"],
-    },
-}
+# Open defects, each reproduced by strict-xfail tests marked
+# `@pytest.mark.defect("Dxxx")`. Fixed ones move to regression/test_fixed_defects.py.
+# D006 (typed arrays not narrowing literals) was retired in 0.2.0: with only
+# Integer and Float there is nothing left to narrow into.
+KNOWN_DEFECTS = {}
 
 FEATURE_IDS = {f[0] for f in FEATURES}
 

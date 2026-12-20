@@ -1,7 +1,4 @@
-"""Type system: the type table, promotion, ranges, f32 rules, conversions."""
-
-import math
-import struct
+"""Type system: the type table, promotion, ranges, conversions."""
 
 import pytest
 
@@ -17,12 +14,8 @@ feature = pytest.mark.feature
 @pytest.mark.parametrize(
     "name, kind, bits, llvm",
     [
-        ("Short", ts.INT, 8, "i8"),
-        ("Single", ts.INT, 16, "i16"),
-        ("Integer", ts.INT, 32, "i32"),
-        ("Long", ts.INT, 64, "i64"),
-        ("Float", ts.FLOAT, 32, "float"),   # f32
-        ("Double", ts.FLOAT, 64, "double"),  # f64
+        ("Integer", ts.INT, 64, "i64"),
+        ("Float", ts.FLOAT, 64, "double"),  # f64
         ("Bool", ts.BOOL, 1, "i1"),
         ("Char", ts.CHAR, 32, "i32"),
         ("Empty", ts.EMPTY, 0, "i8"),
@@ -48,9 +41,17 @@ def test_abi_tags_are_unique_and_nonzero():
 
 
 @feature("TYP.table")
-def test_numeric_rank_order():
-    ranks = [ts.TYPES[n].rank for n in ("Short", "Single", "Integer", "Long", "Float", "Double")]
-    assert ranks == sorted(ranks) and len(set(ranks)) == 6
+def test_only_two_numeric_types():
+    assert ts.INT_TYPE_NAMES == ("Integer",)
+    assert ts.FLOAT_TYPE_NAMES == ("Float",)
+    assert ts.TYPES["Integer"].rank < ts.TYPES["Float"].rank
+
+
+@feature("TYP.table")
+@pytest.mark.parametrize("name", ["Short", "Single", "Long", "Double"])
+def test_removed_numeric_types_are_gone(name):
+    assert name not in ts.TYPES
+    assert name not in ts.CASTABLE_TYPES
 
 
 @feature("TYP.table")
@@ -61,10 +62,8 @@ def test_signedness():
 
 
 @feature("TYP.table")
-def test_defaults_and_suffix_table():
-    assert (ts.DEFAULT_INT_TYPE, ts.DEFAULT_FLOAT_TYPE) == ("Long", "Double")
-    assert ts.SUFFIX_TO_TYPE == {"l": "Long", "i": "Integer", "s": "Single",
-                                 "b": "Short", "f": "Float", "d": "Double"}
+def test_defaults():
+    assert (ts.DEFAULT_INT_TYPE, ts.DEFAULT_FLOAT_TYPE) == ("Integer", "Float")
 
 
 # ------------------------------------------------------------ ranges
@@ -73,8 +72,7 @@ def test_defaults_and_suffix_table():
 @feature("TYP.ranges")
 @pytest.mark.parametrize(
     "name, lo, hi",
-    [("Short", -128, 127), ("Single", -32768, 32767),
-     ("Integer", -(2**31), 2**31 - 1), ("Long", -(2**63), 2**63 - 1)],
+    [("Integer", -(2**63), 2**63 - 1)],
 )
 def test_integer_ranges(name, lo, hi):
     assert ts.INT_RANGES[name] == (lo, hi)
@@ -107,56 +105,14 @@ def test_fits_signed_edges(bits):
 @pytest.mark.parametrize(
     "a, b, result",
     [
-        ("Short", "Short", "Short"),
-        ("Short", "Single", "Single"),
-        ("Single", "Integer", "Integer"),
-        ("Integer", "Long", "Long"),
-        ("Short", "Long", "Long"),
+        ("Integer", "Integer", "Integer"),
         ("Float", "Float", "Float"),
-        ("Float", "Double", "Double"),
-        ("Short", "Float", "Float"),
         ("Integer", "Float", "Float"),
-        ("Long", "Float", "Double"),
-        ("Long", "Double", "Double"),
-        ("Short", "Double", "Double"),
     ],
 )
 def test_promotion_is_symmetric(a, b, result):
     assert ts.promote(a, b) == result
     assert ts.promote(b, a) == result
-
-
-# ------------------------------------------------------------ f32
-
-
-@feature("TYP.f32")
-@pytest.mark.parametrize("value", [0.1, 1 / 3, 3.4e38, 1e-40, 16777217.0, -2.5])
-def test_to_f32_matches_ieee_binary32(value):
-    expected = struct.unpack("f", struct.pack("f", value))[0]
-    assert ts.to_f32(value) == expected
-
-
-@feature("TYP.f32")
-def test_to_f32_overflow_is_infinite():
-    assert math.isinf(ts.to_f32(1e39))
-
-
-@feature("TYP.f32")
-@pytest.mark.parametrize(
-    "value, text",
-    [(0.0, "0.0"), (5.0, "5.0"), (0.1, "0.1"), (16777216.0, "16777216.0"),
-     (1e20, "1e+20"), (-2.5, "-2.5"), (float("inf"), "inf"), (float("-inf"), "-inf"),
-     (float("nan"), "nan")],
-)
-def test_f32_repr_is_shortest_round_trip(value, text):
-    assert ts.f32_repr(ts.to_f32(value)) == text
-
-
-@feature("TYP.f32")
-def test_f32_repr_round_trips():
-    for v in (0.1, 0.2, 1 / 3, 123.456, 3.4e38, 1.17549435e-38):
-        f = ts.to_f32(v)
-        assert ts.to_f32(float(ts.f32_repr(f))) == f
 
 
 # ------------------------------------------------------------ conversions
@@ -166,14 +122,13 @@ def test_f32_repr_round_trips():
 @pytest.mark.parametrize(
     "payload, kind, target, result",
     [
-        (1000, ts.INT, "Short", -24),          # int -> int wraps
-        (3.9, ts.FLOAT, "Long", 3),             # truncates toward zero
-        (-3.9, ts.FLOAT, "Long", -3),
+        (3.9, ts.FLOAT, "Integer", 3),             # truncates toward zero
+        (-3.9, ts.FLOAT, "Integer", -3),
         (float("nan"), ts.FLOAT, "Integer", 0),
-        (float("inf"), ts.FLOAT, "Short", 127),  # clamps then wraps
-        (float("-inf"), ts.FLOAT, "Short", -128),
-        (5, ts.INT, "Double", 5.0),
-        (16777217, ts.INT, "Float", 16777216.0),
+        (float("inf"), ts.FLOAT, "Integer", 2**63 - 1),  # clamps to the range
+        (float("-inf"), ts.FLOAT, "Integer", -(2**63)),
+        (5, ts.INT, "Float", 5.0),
+        (16777217, ts.INT, "Float", 16777217.0),  # exact in a 64-bit Float
     ],
 )
 def test_convert_numeric(payload, kind, target, result):
@@ -184,11 +139,11 @@ def test_convert_numeric(payload, kind, target, result):
 @pytest.mark.parametrize(
     "value, is_float, target, result",
     [
-        (5, False, "Short", (5, None)),
-        (200, False, "Short", (None, "range")),
-        (5, False, "Double", (None, "kind")),
-        (5.0, True, "Long", (None, "kind")),
-        (2.5, True, "Double", (2.5, None)),
+        (5, False, "Integer", (5, None)),
+        (2**63, False, "Integer", (None, "range")),
+        (5, False, "Float", (None, "kind")),
+        (5.0, True, "Integer", (None, "kind")),
+        (2.5, True, "Float", (2.5, None)),
     ],
 )
 def test_context_literal_is_kind_strict(value, is_float, target, result):

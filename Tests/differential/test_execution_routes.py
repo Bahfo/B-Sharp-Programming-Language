@@ -37,7 +37,7 @@ PROGRAMS = [
     "container C { var v = 3 }; C::v * 2",
     "__writeln(1, 2); __write(\"x\"); 3",
     "__format(\"{} {}\", 1, 2)",
-    "cast(3.9, Long)",
+    "cast(3.9, Integer)",
     "5f",
     "nan == nan",
     "var l = [3]; l.push(4); l",

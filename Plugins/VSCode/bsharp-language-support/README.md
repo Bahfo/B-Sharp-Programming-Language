@@ -9,13 +9,13 @@ Language (`.bsharp` and `.bshead` files).
 - Single-line (`//`) and block (`/* ... */`) comments
 - Double-quoted strings with escape sequences, single-quoted `Char` literals
 - Keywords: control flow (`if`/`elif`/`else`/`then`/`do`/`for`/`while`/`try`/`catch`/`using`/`return`/`break`/`continue`/`pass`), function declarations (`fn`/`function`), storage (`var`/`const`/`struct`/`container`), logic (`and`/`or`/`not`), identity test (`is`), container-self (`self`)
-- Types: `Bool`, `Short`, `Single`, `Integer`, `Long`, `Float`, `Double`, `Char`, `String`, `Empty`, `List`, `Tuple`, `Function`, `Inf`, `NaN`
-- Array annotations: `Short[]`, `Single[]`, `Integer[]`, `Long[]`, `Float[]`, `Double[]`, `Char[]`, `String[]`, `Bool[]`, `Empty[]` (repeatable for nesting, e.g. `Long[][]`), plus `Tuple(...)` annotations
+- Types: `Bool`, `Integer`, `Float`, `Char`, `String`, `Empty`, `List`, `Tuple`, `Function`, `Inf`, `NaN`
+- Array annotations: `Integer[]`, `Float[]`, `Char[]`, `String[]`, `Bool[]`, `Empty[]` (repeatable for nesting, e.g. `Integer[][]`), plus `Tuple(...)` annotations
 - Caller macros: `!pragma enforce`, `!pragma precision <0..12>`, `!pragma precision default` (stray `!name` / bare `!` flagged illegal; `!=` stays a comparison)
 - Preproc blocks: `[#ifver]`, `[#ifdef]`, `[#define]`, `[#endif]` and platform constants `__GNU_LINUX`, `__NT_KERNEL`, `__DARWIN`
-- `cast(value, Type)` conversion form (`Short`/`Single`/`Integer`/`Long`/`Float`/`Double`/`Char`/`String`/`Bool`)
+- `cast(value, Type)` conversion form (`Integer`/`Float`/`Char`/`String`/`Bool`)
 - Error types used in `catch(...)` blocks (`Error`, `B_SharpSyntaxError`, `RunTimeError`, `AssignmentError`, `ModificationError`, `ComparisonError`, `BSharpMathError`, `ShadowingError`)
-- Builtin functions (`__writeln`, `__write`, `__format`, `__read`, `__readln`, `__is_String`, `__is_Char`, `__is_Numeric`, `__is_Short`, `__is_Single`, `__is_Integer`, `__is_Long`, `__is_Float`, `__is_Double`, `__is_Empty`, `__is_Bool`, `__to_Long`, `__to_Double`, `__to_String`, `__time__`)
+- Builtin functions (`__writeln`, `__write`, `__format`, `__read`, `__readln`, `__is_String`, `__is_Char`, `__is_Numeric`, `__is_Integer`, `__is_Float`, `__is_Empty`, `__is_Bool`, `__to_Integer`, `__to_Float`, `__to_String`, `__time__`)
 - Numbers, floats, scientific notation, and literal suffixes (`5i`/`5s`/`5b`/`5L`/`1.5f`/`5.0D`)
 - Operators as the lexer defines them: `++`, `--`, `->`, `^` (power), `*`, `/`, `%` (integer division), `~` (modulo), `+`, `-`, `=`/`==`/`!=`/`<`/`>`/`<=`/`>=`, `.`/`..`/`...` (note: `**` is illegal and flagged)
 - Autocompletion snippets (`snippets/bsharp.json`) for keywords, types, array types, all `__` builtins, `!pragma` macros, `[#...]` preproc blocks, `cast(value, Type)`, and `catch(...)` error types — with tab-stop templates for `fn`, `if`/`for`/`while`/`try`, and `var`/`const`

@@ -89,7 +89,7 @@ def test_r1_5_inf(src, v):
 
 @feature("RUN.compare", "TYP.arrays")
 def test_r1_6_array_and_list_share_a_domain():
-    expect_value("var a : Long[] = [1, 2]\na == [1, 2]", "true")
+    expect_value("var a : Integer[] = [1, 2]\na == [1, 2]", "true")
 
 
 @feature("RUN.compare", "RUN.structs")
@@ -172,7 +172,7 @@ def test_r4_3_min_div_minus_one():
 
 @feature("RUN.increment")
 def test_r4_4_increment_overflow():
-    expect_error("var i = 127b\ni++", "MTH001")
+    expect_error("var i = 9223372036854775807\ni++", "MTH001")
 
 
 @feature("LEX.int")
@@ -182,7 +182,8 @@ def test_r4_5_oversized_literal():
 
 @feature("TYP.cast")
 def test_r4_6_cast_keeps_wrapping():
-    expect_value("cast(1000, Short)", "-24")
+    # Only a Float -> Integer cast can leave the range now (0.2.0); it wraps.
+    expect_value("cast(1e19, Integer)", "-8446744073709551616")
 
 
 # ------------------------------------------------- SEM-13 / CLI-1

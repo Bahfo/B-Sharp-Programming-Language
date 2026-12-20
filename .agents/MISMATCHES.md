@@ -107,3 +107,12 @@ authoritative lists live in `tokens.py:85-153` and are reproduced in
   constness is semantic).
 - GAP: call-argument and parameter-list trailing-comma rejections have
   no dedicated invalid-case tests; like `M-SYN-4`, suggested probes.
+
+## M-TYP-1 — `.agents/corpus` uses removed numeric types (accepted, 2026-12-20)
+
+B# 0.2.0 has only `Integer` (64-bit) and `Float` (64-bit)
+(`docs/SPEC_numeric_types.md`). The corpus files are a historical record
+of observed behavior and still contain `Short`, `Single`, `Long`,
+`Double` and literal suffixes. They already differed from the interpreter
+before 0.2.0 and are not used by `Tests/`; do not read them as current
+semantics.

@@ -37,47 +37,40 @@ engine, and a powerful file-system operations module. */
 // using "Algorithms/statictypes.bsharp"   // Static Types Definitions
 
 // Useful high precision mathematical constants
-const M_Euler      : Double = 2.71828182845904523536 // e
-const M_Log2E      : Double = 1.44269504088896340735 // log2(2)
-const M_Log10E     : Double = 0.43429448190325182765 // log10(e)
-const M_LN2l       : Double = 0.69314718055994530941 // ln 2
-const M_LN10l      : Double = 2.30258509299404568401 // ln 10
-const M_PIl        : Double = 3.14159265358979323846 // Pi
-const M_PI_2l      : Double = 1.57079632679489661923 // Pi/2
-const M_PI_4l      : Double = 0.78539816339744830961 // Pi/4
-const M_1_PIl      : Double = 0.31830988618379067153 // 1/Pi
-const M_2_PIl      : Double = 0.63661977236758134307 // 2/Pi
-const M_2_SQRTPIl  : Double = 1.12837916709551257389 // 2/sqrt(Pi)
-const M_SQRT2l     : Double = 1.41421356237309504880 // sqrt(2)
-const M_SQRT1_2l   : Double = 0.70710678118654752440 // sqrt(0.5)
-const M_TAU        : Double = 6.28318530717958647692 // Tau
-const M_SQRT3l     : Double = 1.73205080756887729352 // sqrt(3)
-const M_SQRT5l     : Double = 2.23606797749978969640 // sqrt(5)
-const M_PHIl       : Double = 1.61803398874989484820 // golden ratio
-const M_SIGMAl     : Double = 2.41421356237309504880 // silver ratio
-const M_CUBIC2l    : Double = 1.25992104989487316476 // cubicrt(2)
-const M_CUBIC3l    : Double = 1.44224957030740838232 // cubicrt(3)
-const M_SPR_GLDNl  : Double = 1.46557123187676802665 // supergolden
-const M_BESEL      : Double = 1.64493406684822643647 // Basel
-const M_Elr_CONST  : Double = 0.57721566490153286060 // Euler const
-const M_OMEGA      : Double = 0.56714329040978387299 // Omega const
-const M_LPLACE_LMT : Double = 0.66274341934918158097 // Laplace
-const M_GAUSS_CNST : Double = 0.83462684167407318628 // Gauss const
-const M_CAHEN_CNST : Double = 0.64341054628833802618 // Cahen const
-const M_GLDN_ANGL  : Double = 2.39996322972865332223 // Golden angle
-const M_TRIBONACCI : Double = 1.83928675521416113255 // Tribonacci
-const M_TWIN_PRINE : Double = 0.66016181584686957392 // Twin primes
-const M_PLSTC_RAT  : Double = 1.32471795724474602596 // Plastic ratio
-const M_MAGIC_ANGL : Double = 0.95531661812450927816 // Magic angle
-const M_ARTIN_CNST : Double = 0.37395581361920228805 // Artin const
-const M_PRIMT_CNST : Double = 0.41468250985111166024 // Prime const
-
-// BEGIN DECLARATIONS
-// !define EXTERN_C            __extern("C")
-// !define EXTERN_D            __extern("D")
-// !define EXTERN_PYTHON       __extern("PY")
-// !define EXTERN_CPLSPLS      __extern("CPP")
-// !define EXTERN_FORTRAN      __extern("F90")
+const M_Euler      : Float = 2.71828182845904523536 // e
+const M_Log2E      : Float = 1.44269504088896340735 // log2(2)
+const M_Log10E     : Float = 0.43429448190325182765 // log10(e)
+const M_LN2l       : Float = 0.69314718055994530941 // ln 2
+const M_LN10l      : Float = 2.30258509299404568401 // ln 10
+const M_PIl        : Float = 3.14159265358979323846 // Pi
+const M_PI_2l      : Float = 1.57079632679489661923 // Pi/2
+const M_PI_4l      : Float = 0.78539816339744830961 // Pi/4
+const M_1_PIl      : Float = 0.31830988618379067153 // 1/Pi
+const M_2_PIl      : Float = 0.63661977236758134307 // 2/Pi
+const M_2_SQRTPIl  : Float = 1.12837916709551257389 // 2/sqrt(Pi)
+const M_SQRT2l     : Float = 1.41421356237309504880 // sqrt(2)
+const M_SQRT1_2l   : Float = 0.70710678118654752440 // sqrt(0.5)
+const M_TAU        : Float = 6.28318530717958647692 // Tau
+const M_SQRT3l     : Float = 1.73205080756887729352 // sqrt(3)
+const M_SQRT5l     : Float = 2.23606797749978969640 // sqrt(5)
+const M_PHIl       : Float = 1.61803398874989484820 // golden ratio
+const M_SIGMAl     : Float = 2.41421356237309504880 // silver ratio
+const M_CUBIC2l    : Float = 1.25992104989487316476 // cubicrt(2)
+const M_CUBIC3l    : Float = 1.44224957030740838232 // cubicrt(3)
+const M_SPR_GLDNl  : Float = 1.46557123187676802665 // supergolden
+const M_BESEL      : Float = 1.64493406684822643647 // Basel
+const M_Elr_CONST  : Float = 0.57721566490153286060 // Euler const
+const M_OMEGA      : Float = 0.56714329040978387299 // Omega const
+const M_LPLACE_LMT : Float = 0.66274341934918158097 // Laplace
+const M_GAUSS_CNST : Float = 0.83462684167407318628 // Gauss const
+const M_CAHEN_CNST : Float = 0.64341054628833802618 // Cahen const
+const M_GLDN_ANGL  : Float = 2.39996322972865332223 // Golden angle
+const M_TRIBONACCI : Float = 1.83928675521416113255 // Tribonacci
+const M_TWIN_PRINE : Float = 0.66016181584686957392 // Twin primes
+const M_PLSTC_RAT  : Float = 1.32471795724474602596 // Plastic ratio
+const M_MAGIC_ANGL : Float = 0.95531661812450927816 // Magic angle
+const M_ARTIN_CNST : Float = 0.37395581361920228805 // Artin const
+const M_PRIMT_CNST : Float = 0.41468250985111166024 // Prime const
 
 // The following abstraction layer happens only on GNU/LINUX
 [#ifver] __GNU_LINUX

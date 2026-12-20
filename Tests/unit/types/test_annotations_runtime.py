@@ -10,11 +10,10 @@ feature = pytest.mark.feature
 # ------------------------------------------------------------ literal types
 
 
-@feature("TYP.annotations", "LEX.suffix")
+@feature("TYP.annotations")
 @pytest.mark.parametrize(
     "src, type_name",
-    [("5", "Long"), ("5b", "Short"), ("5s", "Single"), ("5i", "Integer"), ("5L", "Long"),
-     ("1.5", "Double"), ("1.5f", "Float"), ("5f", "Float"), ("5d", "Double"),
+    [("5", "Integer"), ("1.5", "Float"), ("5.0", "Float"), ("1e5", "Float"),
      ("true", "Bool"), ("'a'", "Char"), ('"a"', "String"), ("none", "Empty"),
      ("nan", "NaN"), ("inf", "Inf"), ("[1]", "List"), ("(1, 2)", "Tuple")],
 )
@@ -26,12 +25,8 @@ def test_literal_types(src, type_name):
 @pytest.mark.parametrize(
     "decl, type_name, value",
     [
-        ("var x : Short", "Short", "0"),
-        ("var x : Single", "Single", "0"),
         ("var x : Integer", "Integer", "0"),
-        ("var x : Long", "Long", "0"),
         ("var x : Float", "Float", "0.0"),
-        ("var x : Double", "Double", "0.0"),
         ("var x : Bool", "Bool", "false"),
         ("var x : String", "String", '""'),
         ("var x : Empty", "Empty", "none"),
@@ -46,12 +41,9 @@ def test_declared_defaults(decl, type_name, value):
 @pytest.mark.parametrize(
     "src, type_name",
     [
-        ("var x : Short = 127\nx", "Short"),
-        ("var x : Short = -128\nx", "Short"),
         ("var x : Integer = 5\nx", "Integer"),
+        ("var x : Integer = -9223372036854775808\nx", "Integer"),
         ("var x : Float = 2.5\nx", "Float"),
-        ("var x : Double = 2.5\nx", "Double"),
-        ("var x : Short = 100b\nx", "Short"),
     ],
 )
 def test_literal_narrowing_into_annotation(src, type_name):
@@ -62,24 +54,23 @@ def test_literal_narrowing_into_annotation(src, type_name):
 @pytest.mark.parametrize(
     "src, code",
     [
-        ("var x : Short = 128", "ASN005"),     # out of range literal
-        ("var x : Short = -129", "ASN005"),
-        ("var x : Double = 1", "ASN005"),      # kind-strict: int literal
-        ("var x : Long = 2.0", "ASN005"),
+        ("var x : Integer = 9223372036854775808", "MTH001"),  # out of range
+        ("var x : Integer = -9223372036854775809", "MTH001"),
+        ("var x : Float = 1", "ASN005"),      # kind-strict: int literal
+        ("var x : Integer = 2.0", "ASN005"),
         ("var x : Integer = 5.5", "ASN005"),
-        ("var x : Long = \"a\"", "ASN005"),
+        ("var x : Integer = \"a\"", "ASN005"),
         ("var x : Char = \"a\"", "ASN005"),
         ("var x : String = 'a'", "ASN005"),
         ("var x : Bool = 1", "ASN005"),
         ("var x : List = 1", "ASN005"),
         ("var x : Function = 1", "ASN005"),
         ("var x : Empty = 1", "ASN004"),
-        ("var x : Double = inf", "ASN005"),
-        ("var x : Double = nan", "ASN005"),
-        ("var x : Integer = 5\nvar y : Long = x", "ASN005"),  # no implicit widening
-        ("var x : Long = 5\nvar y : Integer = x", "ASN005"),
-        ("var x : Short = 100\nx = x + 100", "ASN005"),      # Long result
-        ("var x : Short = 200b", "MTH001"),
+        ("var x : Float = inf", "ASN005"),
+        ("var x : Float = nan", "ASN005"),
+        ("var x : Integer = 5\nvar y : Float = x", "ASN005"),  # no implicit conversion
+        ("var x : Float = 5.0\nvar y : Integer = x", "ASN005"),
+        ("var x : Integer = 1\nx = x + 0.5", "ASN005"),       # Float result
     ],
 )
 def test_annotation_violations(src, code):
@@ -90,14 +81,12 @@ def test_annotation_violations(src, code):
 @pytest.mark.parametrize(
     "src, type_name",
     [
-        ("var a : Short = 1\nvar b : Short = 2\na + b", "Short"),
-        ("var a : Short = 1\nvar b : Integer = 2\na + b", "Integer"),
-        ("var a : Short = 1\na + 1", "Long"),          # literal 1 is Long
-        ("var a : Float = 1.0f\na + 1.0f", "Float"),
-        ("var a : Float = 1.0f\nvar b : Long = 1\na + b", "Double"),
-        ("var a : Float = 1.0f\nvar b : Integer = 1\na + b", "Float"),
-        ("1 + 1.5", "Double"),
-        ("5 / 2", "Double"),
+        ("var a : Integer = 1\nvar b : Integer = 2\na + b", "Integer"),
+        ("var a : Float = 1.0\na + 1.0", "Float"),
+        ("var a : Float = 1.0\nvar b : Integer = 1\na + b", "Float"),
+        ("var a : Integer = 1\nvar b : Float = 1.0\na + b", "Float"),
+        ("1 + 1.5", "Float"),
+        ("5 / 2", "Float"),
     ],
 )
 def test_result_types_follow_promotion(src, type_name):
@@ -111,12 +100,12 @@ def test_result_types_follow_promotion(src, type_name):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("var a : Long[] = [1, 2]\na", "[1, 2]"),
-        ("var a : Long[] = []\na.push(3)\na", "[3]"),
-        ("var a : Long[][] = [[1], [2, 3]]\na[1][1]", "3"),
+        ("var a : Integer[] = [1, 2]\na", "[1, 2]"),
+        ("var a : Integer[] = []\na.push(3)\na", "[3]"),
+        ("var a : Integer[][] = [[1], [2, 3]]\na[1][1]", "3"),
         ("var a : String[] = [\"x\"]\na[0]", '"x"'),
-        ("var a : Long[] = [1]\na[3] = 9\na", "[1, 0, 0, 9]"),
-        ("var a : Long[][] = [[1], [2, 3]]\na[1][5] = 1\na", "[[1], [2, 3, 0, 0, 0, 1]]"),
+        ("var a : Integer[] = [1]\na[3] = 9\na", "[1, 0, 0, 9]"),
+        ("var a : Integer[][] = [[1], [2, 3]]\na[1][5] = 1\na", "[[1], [2, 3, 0, 0, 0, 1]]"),
     ],
 )
 def test_typed_arrays(src, value):
@@ -127,13 +116,13 @@ def test_typed_arrays(src, value):
 @pytest.mark.parametrize(
     "src, code",
     [
-        ('var a : Long[] = [1, "a"]', "RUN118"),
-        ("var a : Long[] = [[1]]", "RUN118"),
-        ("var a : Long[][] = [1]", "RUN118"),
-        ('var a : Long[] = [1]\na[0] = "a"', "RUN118"),
-        ('var a : Long[] = [1]\na.push("a")', "RUN118"),
-        ("var a : Long[] = [none]", "RUN115"),
-        ('var a : Long[] = [1]\na = ["hi"]', "RUN118"),
+        ('var a : Integer[] = [1, "a"]', "RUN118"),
+        ("var a : Integer[] = [[1]]", "RUN118"),
+        ("var a : Integer[][] = [1]", "RUN118"),
+        ('var a : Integer[] = [1]\na[0] = "a"', "RUN118"),
+        ('var a : Integer[] = [1]\na.push("a")', "RUN118"),
+        ("var a : Integer[] = [none]", "RUN115"),
+        ('var a : Integer[] = [1]\na = ["hi"]', "RUN118"),
     ],
 )
 def test_typed_array_violations(src, code):
@@ -148,14 +137,14 @@ def test_typed_array_violations(src, code):
     "src, value",
     [
         ("var t : Tuple = (1, \"a\", true)\nt", '(1, "a", true)'),
-        ("var t : Tuple(Long) = (1, 2, 3)\nt", "(1, 2, 3)"),
-        ("var t : Tuple(2 : Long) = (1, 2)\nt", "(1, 2)"),
-        ("var t : Tuple(Long, String) = (1, \"a\")\nt", '(1, "a")'),
-        ("var t : Tuple(2 : Long, String) = (1, 2, \"a\")\nt", '(1, 2, "a")'),
+        ("var t : Tuple(Integer) = (1, 2, 3)\nt", "(1, 2, 3)"),
+        ("var t : Tuple(2 : Integer) = (1, 2)\nt", "(1, 2)"),
+        ("var t : Tuple(Integer, String) = (1, \"a\")\nt", '(1, "a")'),
+        ("var t : Tuple(2 : Integer, String) = (1, 2, \"a\")\nt", '(1, 2, "a")'),
         ("var t : Tuple() = ()\nt", "()"),
-        ("var t : Tuple(0 : Long) = ()\nt", "()"),
-        ("var t : Tuple(2 : Tuple(2 : Long)) = ((1, 2), (3, 4))\nt", "((1, 2), (3, 4))"),
-        ("fn f() -> Tuple(2 : Long) { return 1, 2 }\nf()", "(1, 2)"),
+        ("var t : Tuple(0 : Integer) = ()\nt", "()"),
+        ("var t : Tuple(2 : Tuple(2 : Integer)) = ((1, 2), (3, 4))\nt", "((1, 2), (3, 4))"),
+        ("fn f() -> Tuple(2 : Integer) { return 1, 2 }\nf()", "(1, 2)"),
     ],
 )
 def test_tuple_specs_accept(src, value):
@@ -166,13 +155,13 @@ def test_tuple_specs_accept(src, value):
 @pytest.mark.parametrize(
     "src",
     [
-        "var t : Tuple(2 : Long) = (1, 2, 3)",
-        "var t : Tuple(Long, String) = (1, 2)",
+        "var t : Tuple(2 : Integer) = (1, 2, 3)",
+        "var t : Tuple(Integer, String) = (1, 2)",
         "var t : Tuple() = (1,)",
-        "var t : Tuple(Long) = (1, \"a\")",
-        "var t : Tuple(2 : Tuple(2 : Long)) = ((1, 2), (3,))",
-        "var t : Tuple(300000000 : Long) = ()",
-        "var t : Tuple(99999999999999999999 : Long) = ()",
+        "var t : Tuple(Integer) = (1, \"a\")",
+        "var t : Tuple(2 : Tuple(2 : Integer)) = ((1, 2), (3,))",
+        "var t : Tuple(300000000 : Integer) = ()",
+        "var t : Tuple(99999999999999999999 : Integer) = ()",
     ],
 )
 def test_tuple_specs_reject(src):
@@ -181,7 +170,7 @@ def test_tuple_specs_reject(src):
 
 @feature("TYP.tuples")
 def test_non_tuple_value_is_a_type_mismatch():
-    expect_error("var t : Tuple(Long) = [1]", "ASN005")
+    expect_error("var t : Tuple(Integer) = [1]", "ASN005")
 
 
 # ------------------------------------------------------------ special types
@@ -221,24 +210,22 @@ def test_special_type_violations(src, code):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("cast(3.9, Long)", "3"),
-        ("cast(-3.9, Long)", "-3"),
-        ("cast(1000, Short)", "-24"),          # explicit casts wrap (spec R4.6)
-        ("cast(3, Double)", "3.0"),
+        ("cast(3.9, Integer)", "3"),
+        ("cast(-3.9, Integer)", "-3"),
         ("cast(3, Float)", "3.0"),
-        ("cast(16777217, Float)", "16777216.0"),
-        ('cast("12", Long)', "12"),
-        ('cast(" 12 ", Long)', "12"),
-        ('cast("1.5", Double)', "1.5"),
-        ('cast("inf", Double)', "inf"),
-        ("cast('a', Long)", "97"),
+        ("cast(16777217, Float)", "16777217.0"),
+        ("cast(1e300, Float)", "1e+300"),
+        ('cast("12", Integer)', "12"),
+        ('cast(" 12 ", Integer)', "12"),
+        ('cast("1.5", Float)', "1.5"),
+        ('cast("inf", Float)', "inf"),
+        ("cast('a', Integer)", "97"),
         ("cast(97, Char)", "'a'"),
-        ("cast(true, Long)", "1"),
+        ("cast(true, Integer)", "1"),
         ("cast(1, Bool)", "true"),
         ("cast(0, Bool)", "false"),
         ("cast(1, String)", '"1"'),
         ("cast([1, 2], String)", '"[1, 2]"'),
-        ("cast(1.5, Short)", "1"),
     ],
 )
 def test_cast_conversions(src, value):
@@ -249,19 +236,44 @@ def test_cast_conversions(src, value):
 @pytest.mark.parametrize(
     "src, code",
     [
-        ('cast("abc", Long)', "RUN136"),
-        ('cast("", Long)', "RUN136"),
-        ('cast("1e5", Long)', "RUN136"),
-        ('cast("99999999999999999999", Long)', "RUN136"),
-        ('cast("1e999", Double)', "MTH001"),
-        ("cast(1e300, Float)", "MTH001"),
-        ("cast(inf, Long)", "RUN137"),
-        ("cast(nan, Long)", "RUN137"),
-        ("cast(none, Long)", "RUN137"),
-        ("cast([1], Long)", "RUN137"),
+        ('cast("abc", Integer)', "RUN136"),
+        ('cast("", Integer)', "RUN136"),
+        ('cast("1e5", Integer)', "RUN136"),
+        ('cast("99999999999999999999", Integer)', "RUN136"),
+        ('cast("1e999", Float)', "MTH001"),
+        ("cast(inf, Integer)", "RUN137"),
+        ("cast(nan, Integer)", "RUN137"),
+        ("cast(none, Integer)", "RUN137"),
+        ("cast([1], Integer)", "RUN137"),
         ("cast(-1, Char)", "RUN137"),
         ("cast(99999999999, Char)", "RUN137"),
     ],
 )
 def test_cast_failures(src, code):
     expect_error(src, code)
+
+
+# ------------------------------------------------------------ removed in 0.2.0
+
+
+@feature("TYP.removed")
+@pytest.mark.parametrize(
+    "src",
+    [
+        "var x : Short = 1",
+        "var x : Single = 1",
+        "var x : Long = 1",
+        "var x : Double = 1.5",
+        "var a : Long[] = [1]",
+        "cast(1, Double)",
+        "fn f(x : Long) { return x }",
+    ],
+)
+def test_removed_type_names_are_syn107(src):
+    expect_error(src, "SYN107")
+
+
+@feature("TYP.removed")
+@pytest.mark.parametrize("src", ["5b", "5s", "5i", "5L", "5l", "5f", "5d", "1.5f", "1.5D", "1e5f"])
+def test_removed_numeric_suffixes_are_syn108(src):
+    expect_error(src, "SYN108")

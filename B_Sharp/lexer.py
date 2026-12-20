@@ -97,60 +97,35 @@ class Lexer:
                 number_str += "e" + exponent_part
                 dot_count = max(dot_count, 1)
 
-        from B_Sharp.typesys import SUFFIX_TO_TYPE
-
-        # Numeric type suffixes: 5i, 5s, 5b, 5L, 1.5f, 5.0D. A suffix letter
+        # Numeric type suffixes (`5L`, `1.5f`, ...) were removed in 0.2.0:
+        # `5` is always an Integer and `1.5` always a Float. A suffix letter
         # only counts when it is not glued to a longer identifier (so `5if`
-        # still lexes as `5` + `if`, and `5for` as `5` + `for`).
-        literal_type = None
+        # still lexes as `5` + `if`).
         if (
             self.current_char is not None
-            and self.current_char in LETTERS_DIGITS
-            and self.current_char.lower() in SUFFIX_TO_TYPE
+            and self.current_char.lower() in REMOVED_NUMERIC_SUFFIXES
         ):
-            suffix = self.current_char.lower()
-            # Peek the character after the suffix letter.
             peek_index = self.pos.index + 1
             following = (
-                self.text[peek_index]
-                if peek_index < len(self.text)
-                else None
+                self.text[peek_index] if peek_index < len(self.text) else None
             )
             if following is None or following not in LETTERS_DIGITS:
-                candidate = SUFFIX_TO_TYPE[suffix]
-                if dot_count == 0 and candidate in ("Float", "Double"):
-                    if suffix == "f":
-                        # `5f` is a Float literal holding an integer value.
-                        literal_type = "Float"
-                    elif suffix == "d":
-                        literal_type = "Double"
-                    else:
-                        literal_type = None
-                elif dot_count != 0 and candidate not in ("Float", "Double"):
-                    # Integer suffixes never apply to dotted literals
-                    # (`5.0b` is a syntax error, not Short).
-                    return None, B_SharpSyntaxError(
-                        pos_start,
-                        self.pos,
-                        "SYN083",
-                        {"suffix": self.current_char},
-                    )
-                else:
-                    literal_type = candidate
-                if literal_type is not None:
-                    self.forward()
+                suffix_start = self.pos.copy()
+                self.forward()
+                return None, B_SharpSyntaxError(
+                    suffix_start,
+                    self.pos,
+                    "SYN108",
+                    {"suffix": self.text[suffix_start.index]},
+                )
 
         if dot_count == 0:
             token = Token(TOKEN_INT, int(number_str), pos_start, self.pos)
-            token.literal_type = (
-                literal_type if literal_type is not None else "Long"
-            )
+            token.literal_type = "Integer"
             return token, None
         else:
             token = Token(TOKEN_FLOAT, float(number_str), pos_start, self.pos)
-            token.literal_type = (
-                literal_type if literal_type is not None else "Double"
-            )
+            token.literal_type = "Float"
             return token, None
 
     def identifiers(self):
@@ -161,6 +136,15 @@ class Lexer:
             identifier += self.current_char
             self.forward()
 
+        if identifier in REMOVED_TYPE_NAMES:
+            # Short/Single/Long/Double were removed in 0.2.0.
+            return None, B_SharpSyntaxError(
+                pos_start,
+                self.pos,
+                "SYN107",
+                {"name": identifier, "replacement": REMOVED_TYPE_NAMES[identifier]},
+            )
+
         if identifier in KEYWORDS:
             token_type = TOKEN_KEYWORD
         elif identifier in SPECIAL_MACRO_KEYWORDS:
@@ -169,7 +153,7 @@ class Lexer:
             token_type = TOKEN_IDENTIFIER
 
         # Returning the new token
-        return Token(token_type, identifier, pos_start, self.pos)
+        return Token(token_type, identifier, pos_start, self.pos), None
 
     # For compatability reasons, this function's name stayed make_token_not_equal
     # even though it also identifies the caller macro 'pragma' and its behavior,
@@ -417,7 +401,10 @@ class Lexer:
                     tokens.append(Token(TOKEN_DOT, pos_start=self.pos))
                     self.forward()
             elif self.current_char in LETTERS:
-                tokens.append(self.identifiers())
+                token, error = self.identifiers()
+                if error:
+                    return [], error
+                tokens.append(token)
             elif self.current_char in DIGITS:
                 token, error = self.numberize()
                 if error:

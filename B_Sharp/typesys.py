@@ -11,9 +11,8 @@
 #   * the LLVM compiler backend (real i8/i16/i32/i64/float/double/ptr
 #     types plus the %BSValue tagged-union ABI).
 #
-# Fixed-width integers wrap with two's-complement semantics (exactly
-# like LLVM's default `add`/`sub`/`mul`). Float32 results are rounded
-# through IEEE-754 binary32 after every operation.
+# B# has two numeric types: a 64-bit signed integer (overflow is an
+# error, MTH001) and a 64-bit IEEE-754 float.
 
 import math
 import struct
@@ -74,16 +73,8 @@ class BSharpType:
 
 
 TYPES = {
-    "Short": BSharpType("Short", INT, bits=8, signed=True, llvm="i8", rank=1, tag=1),
-    "Single": BSharpType(
-        "Single", INT, bits=16, signed=True, llvm="i16", rank=2, tag=2
-    ),
-    "Integer": BSharpType(
-        "Integer", INT, bits=32, signed=True, llvm="i32", rank=3, tag=3
-    ),
-    "Long": BSharpType("Long", INT, bits=64, signed=True, llvm="i64", rank=4, tag=4),
-    "Float": BSharpType("Float", FLOAT, bits=32, llvm="float", rank=5, tag=5),
-    "Double": BSharpType("Double", FLOAT, bits=64, llvm="double", rank=6, tag=6),
+    "Integer": BSharpType("Integer", INT, bits=64, signed=True, llvm="i64", rank=4, tag=4),
+    "Float": BSharpType("Float", FLOAT, bits=64, llvm="double", rank=6, tag=6),
     "Bool": BSharpType("Bool", BOOL, bits=1, signed=False, llvm="i1", rank=0, tag=7),
     "Char": BSharpType("Char", CHAR, bits=32, signed=False, llvm="i32", rank=0, tag=8),
     "String": BSharpType("String", STRING, llvm="ptr", rank=0, tag=9),
@@ -98,8 +89,8 @@ TYPES = {
     "Error": BSharpType("Error", ERROR, llvm="ptr", rank=0, tag=18),
 }
 
-INT_TYPE_NAMES = ("Short", "Single", "Integer", "Long")
-FLOAT_TYPE_NAMES = ("Float", "Double")
+INT_TYPE_NAMES = ("Integer",)
+FLOAT_TYPE_NAMES = ("Float",)
 NUMERIC_TYPE_NAMES = INT_TYPE_NAMES + FLOAT_TYPE_NAMES
 
 INT_RANGES = {
@@ -107,17 +98,8 @@ INT_RANGES = {
     for name in INT_TYPE_NAMES
 }
 
-DEFAULT_INT_TYPE = "Long"
-DEFAULT_FLOAT_TYPE = "Double"
-
-SUFFIX_TO_TYPE = {
-    "l": "Long",
-    "i": "Integer",
-    "s": "Single",
-    "b": "Short",
-    "f": "Float",
-    "d": "Double",
-}
+DEFAULT_INT_TYPE = "Integer"
+DEFAULT_FLOAT_TYPE = "Float"
 
 CASTABLE_TYPES = NUMERIC_TYPE_NAMES + ("Char", "String", "Bool")
 
@@ -143,36 +125,6 @@ def fits_signed(value, bits):
     return -limit <= value <= limit - 1
 
 
-def to_f32(value):
-    """Round a Python float to IEEE-754 binary32 (LLVM `float` semantics)."""
-    try:
-        return struct.unpack("<f", struct.pack("<f", float(value)))[0]
-    except OverflowError:
-        return math.inf if value >= 0 else -math.inf
-
-
-def f32_repr(value):
-    """Shortest string that round-trips through binary32.
-
-    Mirrors what a C runtime printing an LLVM `float` must produce so the
-    interpreter and compiled binaries render identically.
-    """
-    if math.isnan(value):
-        return "nan"
-    if math.isinf(value):
-        return "-inf" if value < 0 else "inf"
-    for precision in range(1, 10):
-        text = format(value, f".{precision}g")
-        try:
-            if to_f32(float(text)) == value:
-                # Same notation as Double (`5.0`, `0.1`, `1e+20`): the
-                # shortest binary32 digits, spelled the way float reprs are.
-                return repr(float(text))
-        except (OverflowError, ValueError):
-            continue
-    return repr(float(format(value, ".9g")))
-
-
 def fits_int(type_name, value):
     """True when a Python int fits the range of a fixed-width int type."""
     low, high = INT_RANGES[type_name]
@@ -185,10 +137,7 @@ def normalize_payload(type_name, raw):
     if kind == INT:
         return wrap_signed(raw, TYPES[type_name].bits)
     if kind == FLOAT:
-        value = float(raw)
-        if type_name == "Float":
-            return to_f32(value)
-        return value
+        return float(raw)
     if kind == BOOL:
         return bool(raw)
     if kind == CHAR:
@@ -198,31 +147,17 @@ def normalize_payload(type_name, raw):
 
 
 def promote(name_a, name_b):
-    """Result type of a binary numeric operation (dynamic promotion).
+    """Result type of a binary numeric operation.
 
-    same type + same type -> that same type (Float + Float stays Float)
-    int + int   -> wider width (Short < Single < Integer < Long)
-    float + float (mixed) -> Double
-    int + float -> the float type, except Long + Float -> Double
-                   (an f32 mantissa cannot hold 64-bit integers)
+    same type + same type -> that type; Integer + Float (either order) -> Float.
     """
     if name_a == name_b:
         return name_a
     kind_a = TYPES[name_a].kind
     kind_b = TYPES[name_b].kind
-    if kind_a == INT and kind_b == INT:
-        return name_a if TYPES[name_a].bits >= TYPES[name_b].bits else name_b
-    if kind_a == FLOAT and kind_b == FLOAT:
-        return "Double"
-    if kind_a == INT and kind_b == FLOAT:
-        int_name, float_name = name_a, name_b
-    elif kind_a == FLOAT and kind_b == INT:
-        int_name, float_name = name_b, name_a
-    else:
-        return None
-    if float_name == "Double":
-        return "Double"
-    return "Double" if int_name == "Long" else "Float"
+    if {kind_a, kind_b} == {INT, FLOAT}:
+        return "Float"
+    return None
 
 
 def convert_numeric(payload, from_kind, target_name):
@@ -249,8 +184,6 @@ def convert_numeric(payload, from_kind, target_name):
             value = float(payload)
         except OverflowError:
             value = math.inf if payload >= 0 else -math.inf
-        if target_name == "Float":
-            return to_f32(value)
         return value
     raise ValueError(f"not a numeric target: {target_name}")
 
@@ -286,7 +219,5 @@ def context_literal(py_value, is_float, target_name):
             value = float(py_value)
         except OverflowError:
             value = math.inf if py_value >= 0 else -math.inf
-        if target_name == "Float":
-            value = to_f32(value)
         return value, None
     return None, "range"

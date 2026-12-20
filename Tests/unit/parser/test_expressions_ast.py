@@ -101,7 +101,7 @@ def test_atoms(src, tree):
         ("A::f(1)", "(call (:: A f) 1)"),
         ("-x[0]", "(-u (index x 0))"),
         ("x[0] ^ 2", "(^ (index x 0) 2)"),
-        ("cast(1.5, Long)", "(cast 1.5 Long)"),
+        ("cast(1.5, Integer)", "(cast 1.5 Integer)"),
         ("cast(x + 1, String)", "(cast (+ x 1) String)"),
     ],
 )
@@ -143,7 +143,7 @@ def test_if_is_an_expression(src, tree):
         ("f(1, )", "SYN007"),
         ("x[..]", "SYN007"),
         ("cast(1)", "SYN084"),
-        ("cast(1, Long, 2)", "SYN084"),
+        ("cast(1, Integer, 2)", "SYN084"),
         ("cast(1, Nope)", "SYN018"),
         ("cast(1, List)", "SYN085"),
         ("1 2", "SYN034"),

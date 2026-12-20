@@ -81,7 +81,7 @@ def test_r005_deep_final_value_through_cli(tmp_path):
 @feature("TYP.tuples")
 def test_r006_huge_tuple_slot_count_overflow_error():
     # was: OverflowError: cannot fit 'int' into an index-sized integer
-    expect_error("var x : Tuple(99999999999999999999 : Long) = ()", "ASN006")
+    expect_error("var x : Tuple(99999999999999999999 : Integer) = ()", "ASN006")
 
 
 # ------------------------------------------------------------ hangs
@@ -91,7 +91,7 @@ def test_r006_huge_tuple_slot_count_overflow_error():
 @pytest.mark.bsharp_timeout(10)
 def test_r007_large_tuple_slot_count_allocated_gigabytes():
     # was: 16 s and >2 GB before reporting the mismatch
-    expect_error("var x : Tuple(300000000 : Long) = ()", "ASN006")
+    expect_error("var x : Tuple(300000000 : Integer) = ()", "ASN006")
 
 
 @feature("BI.read")
@@ -172,8 +172,8 @@ def test_r015_run_subcommand_was_treated_as_a_file(tmp_path):
     assert run_cli(["run", path]).stdout == "1\n"
 
 
-@feature("TYP.f32")
-@pytest.mark.parametrize("src, value", [("5f", "5.0"), ("var x : Float\nx", "0.0")])
+@feature("TYP.cast")
+@pytest.mark.parametrize("src, value", [("cast(5, Float)", "5.0"), ("var x : Float\nx", "0.0")])
 def test_r016_float_printed_like_an_integer(src, value):
     expect_value(src, value)
 
@@ -207,7 +207,7 @@ def test_r023_macro_errors_said_caller_macro_after_exclamation(src, code):
 
 
 @feature("RUN.float_arith", "TYP.cast")
-@pytest.mark.parametrize("src", ["1e999", "cast(1e300, Float)"])
+@pytest.mark.parametrize("src", ["1e999", 'cast("1e999", Float)'])
 def test_r024_float_overflow_silently_became_inf(src):
     expect_error(src, "MTH001")
 
@@ -282,7 +282,7 @@ def test_r032_elementwise_ops_kept_unsupported_elements(src, code):
     [
         ("-[inf, 2]", "[-inf, -2]"),  # inf used to be silently kept un-negated
         ("-[1, [2, 3]]", "[-1, [-2, -3]]"),
-        ("var a : Double[] = [1.5, 2.0]\n(-a).type", '"Array"'),
+        ("var a : Float[] = [1.5, 2.0]\n(-a).type", '"Array"'),
         ('[1, 2] * ["a", "b"]', '["a", "bb"]'),
     ],
 )

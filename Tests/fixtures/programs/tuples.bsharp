@@ -1,12 +1,12 @@
 // Multiple return values, destructuring, typed tuples.
 // @feature: RUN.tuples, TYP.tuples, RUN.div
-fn divmod(a : Long, b : Long) -> Tuple(2 : Long) {
+fn divmod(a : Integer, b : Integer) -> Tuple(2 : Integer) {
     return a % b, a ~ b
 }
 
 var q, r = divmod(17, 5)
 __writeln(q, " ", r)
-var t : Tuple(Long, String, Bool) = (1, "two", true)
+var t : Tuple(Integer, String, Bool) = (1, "two", true)
 __writeln(t, " len=", t.length)
 var pairs = [(1, "a"), (2, "b")]
 for (var i = 0; i < pairs.length; i++) {

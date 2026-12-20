@@ -9,9 +9,9 @@ feature = pytest.mark.feature
 
 EXPECTED_BUILTINS = {
     "__write", "__writeln", "__format", "__read", "__readln", "__time__",
-    "__is_String", "__is_Char", "__is_Numeric", "__is_Short", "__is_Single",
-    "__is_Integer", "__is_Long", "__is_Float", "__is_Double", "__is_Empty", "__is_Bool",
-    "__to_Long", "__to_Double", "__to_String",
+    "__is_String", "__is_Char", "__is_Numeric",
+    "__is_Integer", "__is_Float", "__is_Empty", "__is_Bool",
+    "__to_Integer", "__to_Float", "__to_String",
 }
 
 
@@ -45,7 +45,7 @@ def test_registered_builtins_are_exactly_the_tested_set():
         ("struct P { var x }\n__writeln(P(5))", "P { x: 5 }\n"),
         ("fn f() { }\n__writeln(f)", "<function f>\n"),
         ("__writeln(__writeln)", "<builtin function __writeln>\n"),
-        ("__writeln(5f)", "5.0\n"),
+        ("__writeln(5.0)", "5.0\n"),
         ('__write("a\\n")\n__write("b")', "a\nb"),
         ("!pragma precision 2\n__writeln(1.23456, [1.5, 2])", "1.23[1.50, 2.00]\n"),
     ],
@@ -108,7 +108,7 @@ def test_format_errors(src, code):
         ("__read()\n__read()", "a\nb\n", '"b"'),
         ("__read()", "", '""'),            # EOF yields an empty string
         ("__readln()", "", '""'),
-        ("cast(__readln(), Long) + 1", "41\n", "42"),
+        ("cast(__readln(), Integer) + 1", "41\n", "42"),
     ],
 )
 def test_read(src, stdin, value):
@@ -134,17 +134,13 @@ def test_readln_non_string_prompt_is_rendered():
 PREDICATES = {
     "__is_String": ['"a"'],
     "__is_Char": ["'a'"],
-    "__is_Numeric": ["5", "5b", "5s", "5i", "1.5", "1.5f"],
-    "__is_Short": ["5b"],
-    "__is_Single": ["5s"],
-    "__is_Integer": ["5i"],
-    "__is_Long": ["5", "5L"],
-    "__is_Float": ["1.5f"],
-    "__is_Double": ["1.5"],
+    "__is_Numeric": ["5", "1.5"],
+    "__is_Integer": ["5"],
+    "__is_Float": ["1.5"],
     "__is_Empty": ["none"],
     "__is_Bool": ["true", "false"],
 }
-SAMPLES = ['"a"', "'a'", "5", "5b", "5s", "5i", "1.5", "1.5f", "none", "true",
+SAMPLES = ['"a"', "'a'", "5", "1.5", "none", "true",
            "[1]", "(1,)", "nan", "inf", "__writeln"]
 
 
@@ -170,15 +166,15 @@ def test_predicates_take_exactly_one_argument(fn, args):
 @pytest.mark.parametrize(
     "src, value, type_name",
     [
-        ('__to_Long("42")', "42", "Long"),
-        ("__to_Long(3.9)", "3", "Long"),
-        ("__to_Long(true)", "1", "Long"),
-        ("__to_Long('a')", "97", "Long"),
-        ('__to_Double("1.5")', "1.5", "Double"),
-        ("__to_Double(2)", "2.0", "Double"),
-        ('__to_Double("inf")', "inf", "Double"),
-        ('__to_Double("-infinity")', "-inf", "Double"),
-        ('__to_Double("nan")', "nan", "Double"),
+        ('__to_Integer("42")', "42", "Integer"),
+        ("__to_Integer(3.9)", "3", "Integer"),
+        ("__to_Integer(true)", "1", "Integer"),
+        ("__to_Integer('a')", "97", "Integer"),
+        ('__to_Float("1.5")', "1.5", "Float"),
+        ("__to_Float(2)", "2.0", "Float"),
+        ('__to_Float("inf")', "inf", "Float"),
+        ('__to_Float("-infinity")', "-inf", "Float"),
+        ('__to_Float("nan")', "nan", "Float"),
         ("__to_String(42)", '"42"', "String"),
         ("__to_String(none)", '"none"', "String"),
         ("__to_String([1.234, 2])", '"[1.234, 2]"', "String"),
@@ -199,12 +195,12 @@ def test_conversions(src, value, type_name):
 @pytest.mark.parametrize(
     "src, code",
     [
-        ('__to_Long("abc")', "RUN136"), ('__to_Long("")', "RUN136"),
-        ('__to_Long("1e400")', "RUN136"), ("__to_Long([1])", "RUN137"),
-        ("__to_Long(inf)", "RUN137"), ("__to_Long(nan)", "RUN137"),
-        ("__to_Long()", "RUN135"), ("__to_Long(1, 2)", "RUN135"),
-        ('__to_Double("abc")', "RUN136"), ("__to_Double([1])", "RUN137"),
-        ("__to_Double()", "RUN135"), ("__to_String()", "RUN135"),
+        ('__to_Integer("abc")', "RUN136"), ('__to_Integer("")', "RUN136"),
+        ('__to_Integer("1e400")', "RUN136"), ("__to_Integer([1])", "RUN137"),
+        ("__to_Integer(inf)", "RUN137"), ("__to_Integer(nan)", "RUN137"),
+        ("__to_Integer()", "RUN135"), ("__to_Integer(1, 2)", "RUN135"),
+        ('__to_Float("abc")', "RUN136"), ("__to_Float([1])", "RUN137"),
+        ("__to_Float()", "RUN135"), ("__to_String()", "RUN135"),
     ],
 )
 def test_conversion_errors(src, code):
@@ -222,7 +218,7 @@ def test_to_string_of_caught_error_is_its_diagnostic():
 
 @feature("BI.time")
 def test_time_is_a_monotonic_double():
-    expect_type("__time__()", "Double")
+    expect_type("__time__()", "Float")
     expect_value("var a = __time__()\nvar b = __time__()\nb >= a", "true")
 
 

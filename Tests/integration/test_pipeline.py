@@ -11,7 +11,7 @@ feature = pytest.mark.feature
 @feature("RUN.precision", "SEM.enforce")
 def test_pragma_config_is_registered_per_file():
     a = parse("!pragma precision 3\n1", file_name="cfg_a.bsharp")
-    b = parse("!pragma enforce\nvar x : Long = 1", file_name="cfg_b.bsharp")
+    b = parse("!pragma enforce\nvar x : Integer = 1", file_name="cfg_b.bsharp")
     assert a.error is None and b.error is None
     assert get_config("cfg_a.bsharp").precision == 3
     assert get_config("cfg_a.bsharp").enforce_types is False
@@ -78,8 +78,8 @@ def test_pragma_errors_win_over_parse_errors():
 def test_features_compose():
     src = """
 struct Account { var owner = ""
-var balance : Long = 0 }
-fn deposit(acc, amount : Long) {
+var balance : Integer = 0 }
+fn deposit(acc, amount : Integer) {
     if amount <= 0 { return false }
     acc.balance = acc.balance + amount
     return true

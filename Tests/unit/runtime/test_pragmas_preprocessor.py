@@ -36,7 +36,7 @@ def test_precision_rendering(src, out):
         ("!pragma precision 2\nvar x = 1.0 / 3.0\nx * 3", "0.99"),
         ("!pragma precision 2\n1.0 / 3.0 * 3.0", "1.0"),   # chain completes at full precision
         ("!pragma precision 2\nif (0.1 + 0.2 - 0.3) then 1 else 2", "2"),
-        ("!pragma precision 3\nvar x : Float = 1.0f\nx / 3.0f", "0.333"),
+        ("!pragma precision 3\nvar x : Float = 1.0\nx / 3.0", "0.333"),
     ],
 )
 def test_precision_values(src, value):
@@ -107,7 +107,7 @@ def test_nested_ifver_inside_skipped_block():
 @pytest.mark.parametrize(
     "src, value",
     [("-5", "-5"), ("+5", "5"), ("-(2 + 3)", "-5"), ("- - 5", "5"), ("-1.5", "-1.5"),
-     ("not true", "false"), ("-inf", "-inf"), ("var x : Short = 5\n(-x).type", '"Short"')],
+     ("not true", "false"), ("-inf", "-inf"), ("var x : Integer = 5\n(-x).type", '"Integer"')],
 )
 def test_unary_operators(src, value):
     expect_value(src, value)

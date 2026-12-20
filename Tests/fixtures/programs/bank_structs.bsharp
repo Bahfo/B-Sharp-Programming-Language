@@ -2,14 +2,14 @@
 // @feature: RUN.structs, RUN.copy, RUN.functions
 struct Account {
     var owner : String = ""
-    var balance : Long = 0
+    var balance : Integer = 0
 }
 
-fn deposit(acc, amount : Long) {
+fn deposit(acc, amount : Integer) {
     acc.balance = acc.balance + amount
 }
 
-fn withdraw(acc, amount : Long) -> Bool {
+fn withdraw(acc, amount : Integer) -> Bool {
     if amount > acc.balance { return false }
     acc.balance = acc.balance - amount
     return true

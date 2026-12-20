@@ -170,17 +170,14 @@ def test_console_cli_run_report_history_diff(console_env):
 
     feat = bstest(env, "feature", "COMP.backend").stdout
     assert "PASS" in feat and "test_no_backend_code_in_the_implementation" in feat
-    assert "D006" in bstest(env, "defects").stdout
+    assert "No known defects." in bstest(env, "defects").stdout
     assert bstest(env, "history", "--clear").stdout.startswith("Deleted 2")
 
 
-@pytest.mark.bsharp_timeout(300)
-def test_console_runs_defect_reproductions(console_env):
-    env, reports = console_env
-    result = bstest(env, "run", "--defect", "D006")
-    assert result.returncode == 0, result.stdout
-    run = history.load_runs(reports)[-1]
-    assert run["tests"]["xfailed"] >= 2 and run["tests"]["passed"] == 0
+def test_console_rejects_a_defect_with_no_reproductions(console_env):
+    env, _ = console_env
+    result = bstest(env, "run", "--defect", "D006")  # D006 was retired in 0.2.0
+    assert result.returncode == 1 and "No tests match that selection." in result.stdout
 
 
 # ------------------------------------------------------------ TUI through a pty

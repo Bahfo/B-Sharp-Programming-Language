@@ -39,9 +39,9 @@ from utilities.harness import run  # noqa: E402
 def big_source(lines: int) -> str:
     out = []
     for i in range(lines):
-        out.append(f"var v{i} : Long = {i} * 2 + ({i} % 7) - 1 // comment {i}")
+        out.append(f"var v{i} : Integer = {i} * 2 + ({i} % 7) - 1 // comment {i}")
         if i % 50 == 0:
-            out.append(f'fn f{i}(a : Long, b : String) -> Long {{ if a > 0 {{ return a }} return {i} }}')
+            out.append(f'fn f{i}(a : Integer, b : String) -> Integer {{ if a > 0 {{ return a }} return {i} }}')
     return "\n".join(out)
 
 

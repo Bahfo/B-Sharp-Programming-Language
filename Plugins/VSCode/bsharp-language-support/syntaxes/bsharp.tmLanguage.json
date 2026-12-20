@@ -104,7 +104,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.bsharp",
-          "match": "\\b(__writeln|__readln|__is_String|__is_Numeric|__is_Short|__is_Single|__is_Integer|__is_Long|__is_Float|__is_Double|__is_Empty|__is_Bool|__is_Char|__to_Long|__to_Double|__to_String|__format|__write|__read|__time__)\\b"
+          "match": "\\b(__writeln|__readln|__is_String|__is_Numeric|__is_Integer|__is_Float|__is_Empty|__is_Bool|__is_Char|__to_Integer|__to_Float|__to_String|__format|__write|__read|__time__)\\b"
         }
       ]
     },
@@ -150,7 +150,7 @@
       "patterns": [
         {
           "name": "storage.type.array.bsharp",
-          "match": "\\b(Short|Single|Integer|Long|Float|Double|Char|String|Bool|Empty)(\\[\\])+"
+          "match": "\\b(Integer|Float|Char|String|Bool|Empty)(\\[\\])+"
         }
       ]
     },
@@ -158,7 +158,7 @@
       "patterns": [
         {
           "name": "entity.name.type.bsharp",
-          "match": "\\b(Bool|Short|Single|Integer|Long|Float|Double|Char|String|Empty|List|Tuple|Function|Inf|NaN)\\b"
+          "match": "\\b(Bool|Integer|Float|Char|String|Empty|List|Tuple|Function|Inf|NaN)\\b"
         }
       ]
     },
@@ -190,11 +190,11 @@
       "patterns": [
         {
           "name": "constant.numeric.float.bsharp",
-          "match": "\\b[0-9]+\\.[0-9]+([eE][+-]?[0-9]+)?[fFdD]?\\b|\\b[0-9]+[eE][+-]?[0-9]+[fFdD]?\\b|\\b[0-9]+[fFdD]\\b"
+          "match": "\\b[0-9]+\\.[0-9]+([eE][+-]?[0-9]+)?\\b|\\b[0-9]+[eE][+-]?[0-9]+\\b"
         },
         {
           "name": "constant.numeric.integer.bsharp",
-          "match": "\\b[0-9]+[lLisSbB]?\\b"
+          "match": "\\b[0-9]+\\b"
         }
       ]
     },

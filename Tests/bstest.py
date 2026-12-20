@@ -10,7 +10,7 @@ B# test console: an interactive TUI and a scriptable CLI for the test framework.
     python Tests/bstest.py run --slow --coverage --shuffle 7 -k precision -x
     python Tests/bstest.py run --failed       # rerun what failed in the last run
     python Tests/bstest.py run --feature RUN.lists
-    python Tests/bstest.py run --defect D006
+    python Tests/bstest.py run --defect <ID>
 
     python Tests/bstest.py suites             # list suites
     python Tests/bstest.py report             # last report summary
@@ -531,6 +531,9 @@ def cmd_feature(args):
 
 
 def cmd_defects(_args):
+    if not KNOWN_DEFECTS:
+        print("No known defects.")
+        return 0
     results = test_results()
     for did, d in KNOWN_DEFECTS.items():
         tests = tests_for_defect(did)
@@ -1663,6 +1666,9 @@ class DefectsScreen(Screen):
 
     def draw(self, y, x, h, w):
         app = self.app
+        if not self.ids:
+            self.app.segments(y, x, [("No known defects.", "dim")], w)
+            return
         results = test_results()
         self.view.clamp(len(self.ids), h // 3)
         row = y
@@ -1683,6 +1689,8 @@ class DefectsScreen(Screen):
     def handle(self, key):
         app = self.app
         c = app.c
+        if not self.ids:
+            return False
         if self.view.handle(key, len(self.ids), len(self.ids), c):
             return True
         did = self.ids[self.view.sel]
@@ -1908,7 +1916,7 @@ class HelpScreen(Screen):
             ("", None),
             ("Command line (same features, scriptable):", "bold"),
             ("  python Tests/bstest.py run lexer parser --slow --coverage -k precision -x", "cyan"),
-            ("  python Tests/bstest.py run --failed | --feature RUN.lists | --defect D006", "cyan"),
+            ("  python Tests/bstest.py run --failed | --feature RUN.lists | --defect <ID>", "cyan"),
             ("  python Tests/bstest.py report | history | diff | failures | features | defects", "cyan"),
             ("  python Tests/bstest.py menu    (console without curses)", "cyan"),
         ]

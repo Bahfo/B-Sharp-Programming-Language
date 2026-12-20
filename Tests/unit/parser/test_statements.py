@@ -28,7 +28,7 @@ def error_code(src):
     [
         ("var x = 1", "(var x 1)"),
         ("const k = 2", "(const k 2)"),
-        ("var x : Long = 1", "(var x:Long 1)"),
+        ("var x : Integer = 1", "(var x:Integer 1)"),
         ("var x", "(var x nil)"),
         ("var x : Integer", "(var x:Integer nil)"),
         ("x = 3", "(set x 3)"),
@@ -52,11 +52,11 @@ def test_multi_declaration_node():
         ("var 1 = 2", "SYN015"),
         ("var none = 1", "SYN015"),
         ("var true = 1", "SYN015"),
-        ("var Long = 1", "SYN015"),
+        ("var Integer = 1", "SYN015"),
         ("var self = 1", "SYN015"),
         ("const x", "SYN020"),
         ("var x : = 1", None),
-        ("var a, b : Long = 1, 2", "SYN019"),
+        ("var a, b : Integer = 1, 2", "SYN019"),
         ("var x += 1", None),
     ],
 )
@@ -69,10 +69,10 @@ def test_declaration_errors(src, code):
 @feature("PAR.types")
 @pytest.mark.parametrize(
     "annotation",
-    ["Short", "Single", "Integer", "Long", "Float", "Double", "Bool", "Char", "String",
-     "Empty", "List", "Tuple", "Function", "NaN", "Inf", "Long[]", "Long[][]",
-     "String[]", "Tuple()", "Tuple(Long)", "Tuple(2 : Long)", "Tuple(Long, String)",
-     "Tuple(2 : Long, 3 : String)", "Tuple(3 : Tuple(2 : Long))", "Tuple(Long[])"],
+    ["Integer", "Float", "Bool", "Char", "String",
+     "Empty", "List", "Tuple", "Function", "NaN", "Inf", "Integer[]", "Integer[][]",
+     "String[]", "Tuple()", "Tuple(Integer)", "Tuple(2 : Integer)", "Tuple(Integer, String)",
+     "Tuple(2 : Integer, 3 : String)", "Tuple(3 : Tuple(2 : Integer))", "Tuple(Integer[])"],
 )
 def test_valid_type_annotations(annotation):
     result = parse(f"var x : {annotation}")
@@ -82,8 +82,8 @@ def test_valid_type_annotations(annotation):
 @feature("PAR.types", "PAR.errors")
 @pytest.mark.parametrize(
     "annotation, code",
-    [("Foo", "SYN018"), ("Tuple(", "SYN081"), ("Tuple(Long", "SYN081"),
-     ("Tuple(Foo)", "SYN081"), ("Tuple(-1 : Long)", "SYN081")],
+    [("Foo", "SYN018"), ("Tuple(", "SYN081"), ("Tuple(Integer", "SYN081"),
+     ("Tuple(Foo)", "SYN081"), ("Tuple(-1 : Integer)", "SYN081")],
 )
 def test_invalid_type_annotations(annotation, code):
     assert error_code(f"var x : {annotation} = 1") == code
@@ -99,10 +99,10 @@ def test_invalid_type_annotations(annotation, code):
         "fn f() { }",
         "function f() { }",
         "fn f(a) { return a }",
-        "fn f(a : Long, b : String) -> Long { return a }",
-        "fn f(a = 1, b : Long = 2) { return a }",
-        "fn f() -> Tuple(2 : Long) { return 1, 2 }",
-        "fn f() -> Long[] { return [1] }",
+        "fn f(a : Integer, b : String) -> Integer { return a }",
+        "fn f(a = 1, b : Integer = 2) { return a }",
+        "fn f() -> Tuple(2 : Integer) { return 1, 2 }",
+        "fn f() -> Integer[] { return [1] }",
         "fn f() { return }",
         "fn f() { fn g() { return 1 }\nreturn g }",
     ],
@@ -119,7 +119,7 @@ def test_function_definitions_parse(src):
         ("fn f(a, a) { }", "SYN062"),
         ("fn f(x,) { }", "SYN063"),
         ("fn f() -> Foo { }", "SYN064"),
-        ("fn foo(foo : Long) { }", "SHD001"),
+        ("fn foo(foo : Integer) { }", "SHD001"),
     ],
 )
 def test_function_definition_errors(src, code):
@@ -237,7 +237,7 @@ def test_using_missing_module_is_reported_at_parse_time():
 @feature("PAR.struct")
 @pytest.mark.parametrize(
     "src",
-    ["struct P { }", "struct P { var x = 0 }", "struct P { var x : Long\nvar y = 1 }",
+    ["struct P { }", "struct P { var x = 0 }", "struct P { var x : Integer\nvar y = 1 }",
      "struct P { const k = 1 }"],
 )
 def test_struct_definitions(src):

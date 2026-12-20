@@ -13,7 +13,7 @@ ERRORS = [
     ("fn", "SYN058", "PAR.fn"), ("fn f", "SYN059", "PAR.fn"), ("fn f(", "SYN060", "PAR.fn"),
     ("fn f(1) { }", "SYN060", "PAR.fn"), ("fn f(a : ) { }", "SYN061", "PAR.fn"),
     ("fn f(a : Foo) { }", "SYN018", "PAR.fn"), ("fn f(a = ) { }", "SYN007", "PAR.fn"),
-    ("fn f() -> { }", "SYN065", "PAR.fn"), ("fn f() -> Long", "SYN066", "PAR.fn"),
+    ("fn f() -> { }", "SYN065", "PAR.fn"), ("fn f() -> Integer", "SYN066", "PAR.fn"),
     ("fn f() return 1", "SYN066", "PAR.fn"), ("fn f() {", "SYN036", "PAR.fn"),
     ("fn f() -> Tuple(", "SYN081", "PAR.fn"),
     # try / catch
@@ -42,7 +42,7 @@ ERRORS = [
     ("x[1", "SYN053", "PAR.postfix"), ("x.", "SYN052", "PAR.postfix"), ("x.1", "SYN052", "PAR.postfix"),
     ("A::", "SYN089", "PAR.postfix"), ("A::1", "SYN089", "PAR.postfix"), ("self.", "SYN052", "PAR.postfix"),
     ("cast(", "SYN007", "PAR.cast"), ("cast(1,", "SYN084", "PAR.cast"), ("(1, 2", "SYN006", "PAR.literals"),
-    ("var x : Long[", "SYN013", "PAR.types"), ("var x : Tuple(2 :", "SYN081", "PAR.types"),
+    ("var x : Integer[", "SYN013", "PAR.types"), ("var x : Tuple(2 :", "SYN081", "PAR.types"),
 ]
 
 

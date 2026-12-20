@@ -1,6 +1,6 @@
 // Sieve of Eratosthenes; list growth, nested loops, indexing.
 // @feature: RUN.lists, RUN.control
-fn sieve(limit : Long) -> List {
+fn sieve(limit : Integer) -> List {
     var is_prime = []
     for (var i = 0; i <= limit; i++) { is_prime.push(true) }
     is_prime[0] = false

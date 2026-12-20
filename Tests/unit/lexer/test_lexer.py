@@ -21,7 +21,7 @@ def test_integer_literal(src, value):
     tokens, err = lex(src)
     assert err is None
     assert tokens[0].type == T.TOKEN_INT and tokens[0].value == value
-    assert tokens[0].literal_type == "Long"
+    assert tokens[0].literal_type == "Integer"
     assert tokens[1].type == T.TOKEN_EOF
 
 
@@ -35,7 +35,7 @@ def test_float_literal(src, value):
     tokens, err = lex(src)
     assert err is None
     assert tokens[0].type == T.TOKEN_FLOAT and tokens[0].value == value
-    assert tokens[0].literal_type == "Double"
+    assert tokens[0].literal_type == "Float"
 
 
 @feature("LEX.float")
@@ -60,34 +60,25 @@ def test_two_decimal_points_is_lex002():
     assert tokens == [] and err.error_code == "LEX002"
 
 
-@feature("LEX.suffix")
+@feature("TYP.removed", "LEX.errors")
 @pytest.mark.parametrize(
-    "src, kind, literal_type",
-    [
-        ("5b", T.TOKEN_INT, "Short"), ("5B", T.TOKEN_INT, "Short"),
-        ("5s", T.TOKEN_INT, "Single"), ("5S", T.TOKEN_INT, "Single"),
-        ("5i", T.TOKEN_INT, "Integer"), ("5I", T.TOKEN_INT, "Integer"),
-        ("5L", T.TOKEN_INT, "Long"), ("5l", T.TOKEN_INT, "Long"),
-        ("5f", T.TOKEN_INT, "Float"), ("5d", T.TOKEN_INT, "Double"),
-        ("1.5f", T.TOKEN_FLOAT, "Float"), ("1.5F", T.TOKEN_FLOAT, "Float"),
-        ("1.5D", T.TOKEN_FLOAT, "Double"), ("1e5f", T.TOKEN_FLOAT, "Float"),
-    ],
+    "src", ["5b", "5B", "5s", "5S", "5i", "5I", "5L", "5l", "5f", "5d", "1.5f", "1.5F", "1.5D", "1e5f", "1.5L"]
 )
-def test_numeric_suffix(src, kind, literal_type):
+def test_removed_numeric_suffix_is_syn108(src):
     tokens, err = lex(src)
-    assert err is None
-    assert tokens[0].type == kind and tokens[0].literal_type == literal_type
-    assert tokens[1].type == T.TOKEN_EOF  # the suffix is consumed
+    assert tokens == [] and err.error_code == "SYN108"
 
 
-@feature("LEX.suffix", "LEX.errors")
-@pytest.mark.parametrize("src", ["1.5b", "1.5s", "1.5i", "1.5L", "1e5i"])
-def test_integer_suffix_on_float_is_syn083(src):
-    _, err = lex(src)
-    assert err.error_code == "SYN083"
+@feature("TYP.removed", "LEX.errors")
+@pytest.mark.parametrize("name, replacement", [("Short", "Integer"), ("Single", "Integer"),
+                                               ("Long", "Integer"), ("Double", "Float")])
+def test_removed_type_name_is_syn107(name, replacement):
+    tokens, err = lex(f"var x : {name}")
+    assert tokens == [] and err.error_code == "SYN107"
+    assert replacement in err.as_string()
 
 
-@feature("LEX.suffix")
+@feature("LEX.int", "LEX.ident")
 @pytest.mark.parametrize(
     "src, expected",
     [

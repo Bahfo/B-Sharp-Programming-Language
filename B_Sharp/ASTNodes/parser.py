@@ -28,13 +28,13 @@ _RECERSION_HEADROOM_LIMIT = 8000
 
 _VALID_TYPES_MESSAGE = (
     "Valid types (uppercase required): "
-    "Bool, Short, Single, Integer, Long, Float, Double, Char, String, "
+    "Bool, Integer, Float, Char, String, "
     "Empty, List, Inf, NaN, Function, Tuple, "
-    "Long[], Double[], String[], Char[], Bool[], Empty[]. "
-    "The [] suffix may be repeated for nesting, e.g. Long[][]. "
-    "Tuple annotations: Tuple, Tuple(), Tuple(Long), "
-    "Tuple(4 : Long), Tuple(Long, String), "
-    "Tuple(2 : Long, 3 : String)."
+    "Integer[], Float[], String[], Char[], Bool[], Empty[]. "
+    "The [] suffix may be repeated for nesting, e.g. Integer[][]. "
+    "Tuple annotations: Tuple, Tuple(), Tuple(Integer), "
+    "Tuple(4 : Integer), Tuple(Integer, String), "
+    "Tuple(2 : Integer, 3 : String)."
 )
 
 
@@ -472,7 +472,7 @@ class Parser:
         `cast` is a contextual special form, not a keyword: it is only
         treated as a conversion when an identifier `cast` is immediately
         followed by `(`. The second argument must be a scalar type name
-        (Short, Single, Integer, Long, Float, Double, Char, String, Bool).
+        (Integer, Float, Char, String, Bool).
         """
         pos_start = cast_tok.pos_start.copy()
         res.register_forward()
@@ -882,7 +882,7 @@ class Parser:
 
         Supported forms: Tuple(), Tuple(T), Tuple(N : T), Tuple(T1, T2, ...),
         and any mix of counted/uncounted slots such as
-        Tuple(2 : Long, 3 : String).
+        Tuple(2 : Integer, 3 : String).
         On success mutates type_tok.value to the full spelling and returns
         (type_tok, None). The current token must be '('.
         """
@@ -909,7 +909,7 @@ class Parser:
                         "SYN081",
                         {
                             "reason": "expected ':' after the element count, "
-                            "e.g. '4 : Long'"
+                            "e.g. '4 : Integer'"
                         },
                     )
                 self.forward()
@@ -954,8 +954,8 @@ class Parser:
     def _parse_array_suffix(self, type_tok):
         """Consumes any number of `[]` suffixes after a type token.
 
-        Returns (modified_token, error). `Long[][]` is valid; a single
-        non-`]` inside a suffix (e.g. `Long[3]`) is SYN013; `List[]`
+        Returns (modified_token, error). `Integer[][]` is valid; a single
+        non-`]` inside a suffix (e.g. `Integer[3]`) is SYN013; `List[]`
         remains rejected as SYN014.
         """
         while self.current_token.type == TOKEN_LBRACKET:
@@ -978,9 +978,9 @@ class Parser:
 
     def var_decl(self):
         """Parses variable declarations:
-        `var x : Long = 10`
+        `var x : Integer = 10`
         `const y = 12`
-        `var x, y, z : Long = 15`
+        `var x, y, z : Integer = 15`
         """
         res = ParserResults()
         is_const = self.current_token.value == "const"

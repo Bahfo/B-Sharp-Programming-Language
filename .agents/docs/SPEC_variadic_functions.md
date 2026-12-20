@@ -48,8 +48,8 @@ fn show(values...) { return values }
 show()                    // []                       (List)
 show(1, "two", 3.0)       // [1, "two", 3.0]
 
-fn sum(nums... : Long) -> Long { ... }
-sum(1, 2, 3)              // nums is a Long[] [1, 2, 3]
+fn sum(nums... : Integer) -> Integer { ... }
+sum(1, 2, 3)              // nums is an Integer[] [1, 2, 3]
 
 fn log(level : String, parts...) { ... }
 log("INFO", "a", 1)       // level = "INFO", parts = ["a", 1]
@@ -62,7 +62,7 @@ Invalid:
 | `fn f(a..., b...) {}` | SYN098 only one variadic |
 | `fn f(a... = 1) {}` | SYN099 variadic cannot have a default |
 | `fn f(xs...) {}` then `f(xs = [1])` | RUN154 variadic cannot be passed by name |
-| `fn f(xs... : Short) {}` then `f(1, 100000)` | ASN005 (per-argument narrowing failed) |
+| `fn f(xs... : Integer) {}` then `f(1, 2.5)` | ASN005 (per-argument type check failed) |
 
 ### Phase 2: name-only parameters and spread
 
@@ -103,7 +103,7 @@ add([2, 3]...)                      // 5: spread works for any callee
   cannot be spread (SYN100). `...` outside call arguments is SYN034.
 - Types and conversions (`Function._build_variadic`): each argument is
   treated as an argument to an ordinary parameter of type `T`: numeric
-  literals narrow (`f(1, 2)` into `Short`), a List converts into an array
+  literals are checked (`f(1, 2.5)` into `Integer` fails), a List converts into an array
   element type, and the exact-type rule applies (ASN005). The collection
   is `T[]` when `resolve_type("T[]")` exists (scalar element types),
   otherwise a List whose elements were checked (e.g. `: Function`,

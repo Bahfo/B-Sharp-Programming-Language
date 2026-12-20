@@ -44,10 +44,10 @@ class Value:
 
     def _to_number(self, other):
         # Legacy helper kept for the Boolean <-> numeric equality paths:
-        # Booleans coerce to a Long holding 1/0, everything else passes
+        # Booleans coerce to an Integer holding 1/0, everything else passes
         # through untouched.
         if isinstance(other, Boolean):
-            return Long(1 if other.value else 0)
+            return Integer(1 if other.value else 0)
         return other
 
     def _op_error(self, op):
@@ -185,7 +185,7 @@ def _compare_numeric(left, right):
 
     Returns -1/0/1, or None when the operands are unordered (NaN on
     either side, per IEEE). Mixed int/float pairs compare exactly via
-    Fraction so a 64-bit Long never loses precision against a Double.
+    Fraction so a 64-bit Integer never loses precision against a Float.
     Booleans coerce to 1/0; signed infinities order beyond every finite
     value with sign awareness.
     """
@@ -250,26 +250,21 @@ class NumericValue(Value):
     """
     Base class for all LLVM-driven numeric values.
 
-    The six concrete types mirror LLVM scalar types exactly:
-    `Short` (i8), `Single` (i16), `Integer` (i32), `Long` (i64),
-    `Float` (float), `Double` (double).
+    B# has two numeric types: `Integer` (64-bit signed, LLVM i64) and
+    `Float` (64-bit IEEE-754, LLVM double).
 
     Introduction:\n
-    Fixed-width numeric datatypes. Integer arithmetic wraps with
-    two's-complement semantics (exactly like LLVM's default `add`/`sub`/
-    `mul`); Float results are rounded to IEEE-754 binary32 after every
-    operation. Mixed-type expressions promote dynamically: the wider
-    integer wins, any float beats any integer, and `Long + Float`
-    promotes to `Double`.
+    Integer arithmetic is checked: a result outside the 64-bit range is
+    an overflow error (MTH001). Mixing the two types (`Integer + Float`)
+    gives a `Float`.
 
     Usage:\n
     ```
-    var x = 5          // Long (64-bit integer, the default)
-    var y = 323.1231   // Double (64-bit float, the default)
+    var x = 5          // Integer (64-bit integer, the default)
+    var y = 323.1231   // Float (64-bit float, the default)
     var z : Integer = 5
-    var w = 1.5f       // Float literal via the `f` suffix
 
-    const pi : Double = 3.14
+    const pi : Float = 3.14
     ```
 
     Assigning a value whose type differs from the declared type is an
@@ -285,8 +280,6 @@ class NumericValue(Value):
             payload = _typesys.wrap_signed(int(value), spec.bits)
         elif spec.kind == _typesys.FLOAT:
             payload = float(value)
-            if type_name == "Float":
-                payload = _typesys.to_f32(payload)
         else:
             payload = value
         self.type_name = type_name
@@ -310,8 +303,8 @@ class NumericValue(Value):
         Boxes a raw Python result into the promoted result type.
 
         Integer results are checked, not wrapped: a result outside the
-        signed range of the target type is an overflow (MTH001).  Floats
-        round to binary32 for Float; a newly infinite float result is a
+        signed range of the target type is an overflow (MTH001). A newly
+        infinite float result is a
         math error (MTH001) unless an input was already infinite.
         """
         if _typesys.TYPES[target].kind == _typesys.INT:
@@ -324,8 +317,6 @@ class NumericValue(Value):
             result = float(raw)
         except OverflowError:
             return None, BSharpMathError(self.pos_start, self.pos_end)
-        if target == "Float":
-            result = _typesys.to_f32(result)
         if math.isinf(result) and not inputs_have_inf:
             return None, BSharpMathError(self.pos_start, self.pos_end)
         return NUMERIC_CLASSES[target](result), None
@@ -386,7 +377,7 @@ class NumericValue(Value):
 
     def division(self, other):
         """
-        / - true division. int / int promotes to Double.
+        / - true division. int / int promotes to Float.
         """
         if not isinstance(other, NumericValue):
             return self._op_error("division")
@@ -398,7 +389,7 @@ class NumericValue(Value):
             )
         target = self._promote(other)
         if _typesys.TYPES[target].kind == _typesys.INT:
-            target = "Double"
+            target = "Float"
         try:
             raw = float(self.value) / float(other.value)
         except OverflowError:
@@ -473,7 +464,7 @@ class NumericValue(Value):
             base, exponent = int(self.value), int(power_factor.value)
             bits = _typesys.TYPES[target].bits
             if exponent < 0:
-                # Negative integer exponents produce a Double, matching
+                # Negative integer exponents produce a Float, matching
                 # true-division semantics (2 ^ -1 == 0.5).
                 try:
                     raw = float(base) ** exponent
@@ -488,7 +479,7 @@ class NumericValue(Value):
                         self.pos_start,
                         self.pos_end,
                     )
-                return self._finish("Double", raw)
+                return self._finish("Float", raw)
             # Exact power with an overflow guard: a result that does not
             # fit the promoted width is an overflow (MTH001), not a wrap.
             if exponent == 0:
@@ -545,8 +536,8 @@ class NumericValue(Value):
         if mismatch:
             return None, mismatch
         # Exact comparison shared with ordering: mixed int/float pairs
-        # compare via Fraction so a 64-bit Long never loses precision
-        # against a Double (== and < agree with each other).
+        # compare via Fraction so a 64-bit Integer never loses precision
+        # against a Float (== and < agree with each other).
         order = _compare_numeric(self, other)
         if order is None:
             return Boolean(False), None
@@ -580,65 +571,30 @@ class NumericValue(Value):
         return self.value != 0
 
     def __repr__(self):
-        if self.type_name == "Float":
-            return _typesys.f32_repr(self.value)
         return str(self.value)
 
 
-class Short(NumericValue):
-    """
-    8-bit signed integer (LLVM i8).
-    """
 
-    def __init__(self, value):
-        super().__init__("Short", value)
-
-
-class Single(NumericValue):
-    """
-    16-bit signed integer (LLVM i16).
-    """
-
-    def __init__(self, value):
-        super().__init__("Single", value)
 
 
 class Integer(NumericValue):
-    """
-    32-bit signed integer (LLVM i32).
-    """
-
-    def __init__(self, value):
-        super().__init__("Integer", value)
-
-
-class Long(NumericValue):
     """
     64-bit signed integer (LLVM i64). Default type of integer
     literals.
     """
 
     def __init__(self, value):
-        super().__init__("Long", value)
+        super().__init__("Integer", value)
+
 
 
 class Float(NumericValue):
-    """
-    32-bit floating point (LLVM float). Rounded to binary32
-    per op.
-    """
-
-    def __init__(self, value):
-        super().__init__("Float", value)
-
-
-class Double(NumericValue):
     """
     64-bit floating point (LLVM double). Default type of float literals.
     """
 
     def __init__(self, value):
-        super().__init__("Double", value)
+        super().__init__("Float", value)
 
 
 class Boolean(Value):
@@ -852,7 +808,7 @@ class Char(Value):
     holds exactly one character. A Char supports equality and ordering
     against other Chars, and concatenates with Strings and Chars into a
     `String`. Numeric arithmetic on a Char is an error - convert with
-    `cast(c, Short)` first.
+    `cast(c, Integer)` first.
 
     Usage:\n
     ```
@@ -1458,7 +1414,7 @@ class Array(List):
 
     def _type_spelling(self):
         """
-        Canonical B# spelling of this array's type, e.g. `Long[][]`.
+        Canonical B# spelling of this array's type, e.g. `Integer[][]`.
 
         Built from the declared element type plus the recorded nesting depth,
         so a nested array keeps every `[]` (dimension) level instead of collapsing
@@ -1701,8 +1657,7 @@ class Array(List):
             if isinstance(self.element_type, type) and issubclass(
                 self.element_type, NumericValue
             ):
-                # et(0) normalizes: integer zero for int kinds, 0.0 for
-                # Float/Double.
+                # et(0) normalizes: 0 for Integer, 0.0 for Float.
                 return (
                     self.element_type(0)
                     .set_pos(self.pos_start, self.pos_end)
@@ -1760,14 +1715,7 @@ class Array(List):
         return f"{self.list_of_elements}"
 
 
-class ShortArray(Array):
-    def __init__(self, list_of_elements=None, depth=1):
-        super().__init__(Short, list_of_elements, depth)
 
-
-class SingleArray(Array):
-    def __init__(self, list_of_elements=None, depth=1):
-        super().__init__(Single, list_of_elements, depth)
 
 
 class IntegerArray(Array):
@@ -1775,19 +1723,10 @@ class IntegerArray(Array):
         super().__init__(Integer, list_of_elements, depth)
 
 
-class LongArray(Array):
-    def __init__(self, list_of_elements=None, depth=1):
-        super().__init__(Long, list_of_elements, depth)
-
 
 class FloatArray(Array):
     def __init__(self, list_of_elements=None, depth=1):
         super().__init__(Float, list_of_elements, depth)
-
-
-class DoubleArray(Array):
-    def __init__(self, list_of_elements=None, depth=1):
-        super().__init__(Double, list_of_elements, depth)
 
 
 class CharArray(Array):
@@ -1941,7 +1880,7 @@ class ErrorInstance(Value):
             return String(str(self.error.details))
         if name == "line":
             return (
-                Long(self.error.pos_start.line + 1) if self.error.pos_start else Long(0)
+                Integer(self.error.pos_start.line + 1) if self.error.pos_start else Integer(0)
             )
         if name == "file":
             return (
@@ -2238,7 +2177,7 @@ class EnvironmentVariable:
             )
 
         if isinstance(data_type, type) and issubclass(data_type, NumericValue):
-            # Numeric declarations demand the exact type: a Long value
+            # Numeric declarations demand the exact type: an Integer value
             # never satisfies an Integer annotation (promote in math,
             # error on assign - convert explicitly with `cast`).
             if type(value) is data_type:
@@ -2487,7 +2426,7 @@ class Function(Value):
 
         Each argument is treated exactly like an argument bound to an
         ordinary parameter of the element type: lists are copied, numeric
-        literals narrow (`f(1, 2)` into `nums... : Short`), and the type
+        literals narrow (`f(1, 2)` into `nums... : Integer`), and the type
         must match. The collection is a `T[]` when the element type has a
         typed array, otherwise a List (untyped: any values).
 
@@ -2531,7 +2470,7 @@ class Function(Value):
                     and not isinstance(value, elem_type)
                 ):
                     # A List argument converts into an array element type,
-                    # as it does for an ordinary `x : Long[]` parameter.
+                    # as it does for an ordinary `x : Integer[]` parameter.
                     value = elem_type(
                         value.list_of_elements,
                         depth=max(1, array_depth(param_type_tok.value)),
@@ -3196,12 +3135,8 @@ class Container(Value):
 
 _ARRAY_CLASSES = {
     Boolean: BooleanArray,
-    Short: ShortArray,
-    Single: SingleArray,
     Integer: IntegerArray,
-    Long: LongArray,
     Float: FloatArray,
-    Double: DoubleArray,
     Char: CharArray,
     String: StringArray,
     Empty: EmptyArray,
@@ -3209,12 +3144,8 @@ _ARRAY_CLASSES = {
 
 _CLASS_SPELLING = {
     Boolean: "Bool",
-    ShortArray: "Short[]",
-    SingleArray: "Single[]",
     IntegerArray: "Integer[]",
-    LongArray: "Long[]",
     FloatArray: "Float[]",
-    DoubleArray: "Double[]",
     CharArray: "Char[]",
     StringArray: "String[]",
     BooleanArray: "Bool[]",
@@ -3223,12 +3154,8 @@ _CLASS_SPELLING = {
 
 _TYPE_CLASSES = {
     "Bool": Boolean,
-    "Short": Short,
-    "Single": Single,
     "Integer": Integer,
-    "Long": Long,
     "Float": Float,
-    "Double": Double,
     "Char": Char,
     "String": String,
     "Inf": Inf,
@@ -3251,12 +3178,8 @@ ERROR_TYPE_MAP = {
 }
 
 NUMERIC_CLASSES = {
-    "Short": Short,
-    "Single": Single,
     "Integer": Integer,
-    "Long": Long,
     "Float": Float,
-    "Double": Double,
 }
 
 
@@ -3329,9 +3252,9 @@ def parse_tuple_type(name):
       Tuple                          -> any elements
       Tuple()                        -> exactly the empty tuple
       Tuple(T)                       -> any length, every element is T
-      Tuple(4 : Long)                -> exactly 4 Longs
-      Tuple(Long, String)            -> exactly 2, positional
-      Tuple(2 : Long, 3 : String)    -> 2 Longs, then 3 Strings
+      Tuple(4 : Integer)                -> exactly 4 Longs
+      Tuple(Integer, String)            -> exactly 2, positional
+      Tuple(2 : Integer, 3 : String)    -> 2 Longs, then 3 Strings
 
     Returns (spec, None) on success, (None, reason) when `name` looks like
     a Tuple(...) annotation but is malformed, and (None, None) when `name`
@@ -3398,8 +3321,8 @@ def tuple_violation(spec, value):
 def coerce_tuple_elements(value, spelling):
     """
     Wraps plain List elements into typed arrays when the tuple annotation
-    declares array slots (e.g. `Tuple(Long[]) = ([1], [2])`), mirroring how
-    `var x : Long[] = [1, 2]` coerces its list literal.
+    declares array slots (e.g. `Tuple(Integer[]) = ([1], [2])`), mirroring how
+    `var x : Integer[] = [1, 2]` coerces its list literal.
 
     Returns (value, error).
     """
@@ -3487,7 +3410,7 @@ def _default_for_type(
 def convert_scalar(value, target_name, pos_start=None, pos_end=None):
     """
     Explicit scalar conversion for `cast(value, Type)` and the
-    `__to_Long` / `__to_Double` builtins.
+    `__to_Integer` / `__to_Float` builtins.
 
     Numeric conversions follow LLVM semantics (int->int wraps,
     float->int truncates toward zero then wraps, int->float converts
@@ -3549,8 +3472,6 @@ def convert_scalar(value, target_name, pos_start=None, pos_end=None):
                 number = float(text)
             except ValueError:
                 return _fail("RUN136", {"value": value.value})
-            if target_name == "Float":
-                number = _typesys.to_f32(number)
             if math.isinf(number) and text.lstrip("+-").lower() not in (
                 "inf",
                 "infinity",
@@ -3561,10 +3482,7 @@ def convert_scalar(value, target_name, pos_start=None, pos_end=None):
             return cls(number), None
         if isinstance(value, NaN):
             if is_float_target:
-                number = float("nan")
-                if target_name == "Float":
-                    number = _typesys.to_f32(number)
-                return cls(number), None
+                return cls(float("nan")), None
             return _bad_type()
         if isinstance(value, Inf):
             if is_float_target:

@@ -21,8 +21,8 @@ feature = pytest.mark.feature
         ("[1, [2, 4]] / 2", "[0.5, [1.0, 2.0]]"),       # recurses into nested lists
         ('[1, "a"] * 2', '[2, "aa"]'),                    # each element's own `*`
         ("[1, 2] * [3, 4]", "[3, 8]"),                    # equal lengths pair up
-        ("var a : Long[] = [4, 6]\na / 2", "[2.0, 3.0]"),
-        ("var a : Long[] = [4, 6]\na * 2", "[8, 12]"),
+        ("var a : Integer[] = [4, 6]\na / 2", "[2.0, 3.0]"),
+        ("var a : Integer[] = [4, 6]\na * 2", "[8, 12]"),
     ],
 )
 def test_elementwise_operations(src, value):
@@ -61,18 +61,17 @@ def test_elementwise_reports_unsupported_elements(src, code):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("var a : Double[] = [1.0]\na[3] = 2.0\na", "[1.0, 0.0, 0.0, 2.0]"),
+        ("var a : Float[] = [1.0]\na[3] = 2.0\na", "[1.0, 0.0, 0.0, 2.0]"),
         ('var a : String[] = ["x"]\na[2] = "y"\na', '["x", "", "y"]'),
         ("var a : Bool[] = [true]\na[2] = true\na", "[true, false, true]"),
         ("var a : Char[] = ['a']\na[2] = 'b'\na[1] == cast(0, Char)", "true"),
-        ("var a : Short[] = [1b, 2b]\na", "[1, 2]"),
-        ("var a : Short[] = []\na.push(5b)\na[0].type", '"Short"'),
-        ("var a : Integer[] = [1i]\na[0] = 2i\na", "[2]"),
-        ("var a : Float[] = [1.5f]\na[0].type", '"Float"'),
-        ("var a : Long[] = [1, 2, 3]\na.drop(2, 1)", "[]"),       # empty range
-        ("var a : Long[] = [1, 2, 3]\na.drop(0, 10)", "[1, 2, 3]"),  # clamped like slices
+        ("var a : Integer[] = []\na.push(5)\na[0].type", '"Integer"'),
+        ("var a : Integer[] = [1]\na[0] = 2\na", "[2]"),
+        ("var a : Float[] = [1.5]\na[0].type", '"Float"'),
+        ("var a : Integer[] = [1, 2, 3]\na.drop(2, 1)", "[]"),       # empty range
+        ("var a : Integer[] = [1, 2, 3]\na.drop(0, 10)", "[1, 2, 3]"),  # clamped like slices
         ("var a = [1, 2, 3]\na.drop(-1, 2)", "[]"),
-        ("var t : Tuple(Long[]) = ([1], [2])\nt[0].type", '"Array"'),
+        ("var t : Tuple(Integer[]) = ([1], [2])\nt[0].type", '"Array"'),
     ],
 )
 def test_typed_array_behaviour(src, value):
@@ -83,8 +82,8 @@ def test_typed_array_behaviour(src, value):
 @pytest.mark.parametrize(
     "src, code",
     [
-        ("var a : Long[] = [1]\na[0] = 1.5", "RUN118"),
-        ('var t : Tuple(2 : Long[]) = ([1], ["a"])', "RUN118"),
+        ("var a : Integer[] = [1]\na[0] = 1.5", "RUN118"),
+        ('var t : Tuple(2 : Integer[]) = ([1], ["a"])', "RUN118"),
         ("var a = [1, 2, 3]\na.delete(5)", "RUN110"),
         ("var a = [1, 2, 3]\na.swap(1, 7)", "RUN110"),
         ('var a = [1, 2, 3]\na.delete("x")', "RUN021"),
@@ -96,18 +95,20 @@ def test_typed_array_and_method_errors(src, code):
     expect_error(src, code)
 
 
-@pytest.mark.defect("D006")
+@feature("TYP.arrays")
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("var a : Short[] = [1, 2]\na", "[1, 2]"),
-        ("var a : Short[] = [1b]\na[0] = 5\na", "[5]"),
+        # Formerly D006 (Short[] etc. rejected plain literals); with only
+        # Integer and Float, every literal context agrees with the scalar rule.
+        ("var a : Integer[] = [1, 2]\na", "[1, 2]"),
+        ("var a : Integer[] = [1]\na[0] = 5\na", "[5]"),
         ("var a : Integer[] = []\na.push(2)\na", "[2]"),
         ("var a : Float[] = [1.5]\na", "[1.5]"),
-        ("fn f(a : Short[]) { return a }\nf([1, 2])", "[1, 2]"),
+        ("fn f(a : Integer[]) { return a }\nf([1, 2])", "[1, 2]"),
     ],
 )
-def test_typed_arrays_narrow_literals_like_scalars(src, value):
+def test_typed_arrays_accept_literals_like_scalars(src, value):
     expect_value(src, value)
 
 
@@ -118,8 +119,8 @@ def test_typed_arrays_narrow_literals_like_scalars(src, value):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("var a, b : Long\na + b", "0"),
-        ("var a, b : Long = 5\na + b", "10"),           # one value initializes all
+        ("var a, b : Integer\na + b", "0"),
+        ("var a, b : Integer = 5\na + b", "10"),           # one value initializes all
         ("const a, b = 2\na * b", "4"),
         ('var a, b = (1, "x")\nb', '"x"'),              # a tuple destructures
         ("var a, b, c = (1, 2, 3)\na + b + c", "6"),
@@ -132,7 +133,7 @@ def test_multi_declarations(src, value):
 @feature("PAR.decl")
 @pytest.mark.parametrize(
     "src, code",
-    [("var a, b : Short = 300", "ASN005"), ("const a, b = 2\na = 1", "MOD002"),
+    [("var a, b : Float = 300", "ASN005"), ("const a, b = 2\na = 1", "MOD002"),
      ("var a, b = (1, 2, 3)", "ASN007")],
 )
 def test_multi_declaration_errors(src, code):
@@ -150,10 +151,10 @@ def test_multi_declaration_errors(src, code):
         ("cast('a', String)", '"a"'),
         ('cast("a", Char)', "'a'"),
         ("cast(65, Char)", "'A'"),
-        ("cast(true, Double)", "1.0"),
+        ("cast(true, Float)", "1.0"),
         ("cast(1.5, Bool)", "true"),
-        ("cast(nan, Double)", "nan"),
-        ("cast(inf, Double)", "inf"),
+        ("cast(nan, Float)", "nan"),
+        ("cast(inf, Float)", "inf"),
         ("cast(nan, Float).type", '"Float"'),
     ],
 )
@@ -171,8 +172,8 @@ def test_more_conversion_errors(src, code):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("cast(cast(3.7, Long), String)", '"3"'),           # nested
-        ("cast(1, Double) + cast(2, Double)", "3.0"),       # in expressions
+        ("cast(cast(3.7, Integer), String)", '"3"'),           # nested
+        ("cast(1, Float) + cast(2, Float)", "3.0"),       # in expressions
         ("var cast = 5\ncast + 1", "6"),                    # plain identifier otherwise
         ("fn f(x) { return cast(x, String) }\nf(9)", '"9"'),
         ("[cast(1, Bool), cast(0, Bool)]", "[true, false]"),

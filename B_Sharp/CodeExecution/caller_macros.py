@@ -256,18 +256,12 @@ def preprocess_pragmas(tokens, file_name):
 def _quantize_numeric(value, cfg):
     """Return a FRESH numeric value quantized to ``cfg.precision`` decimals.
 
-    Float results are additionally narrowed to binary32, matching the
-    interpreter's per-op Float rule. The input object is never touched.
+    The input object is never touched.
     """
     payload = value.value
     if type(payload) is float:
         payload = round(payload, cfg.precision)
-    out = type(value)(payload)
-    if out.type_name == "Float":
-        from B_Sharp import typesys as _ts
-
-        out.value = _ts.to_f32(out.value)
-    return out
+    return type(value)(payload)
 
 
 def round_result(value, cfg):

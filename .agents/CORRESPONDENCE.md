@@ -59,6 +59,7 @@ current tree (`B_Sharp/ASTNodes/parser.py` unless noted).
 | try_stmt | `try_statement()` :1036 | `TryCatchNode` (:434), `CatchNode` (:418) | test_try_catch_comprehensive.py |
 | preproc_cond (ifver/ifdef/ifndef/else) | `_conditional_block()`, `_skip_conditional_branch()`, `_is_defined()` | none (chosen branch's `StatementsNode`) / empty block | unit/parser/test_conditional_compilation.py, test_statements.py |
 | define_stmt | `_define()` (names on `Parser.defines` → `FileConfig.defines`); `-D` via `bsharp.py` → `caller_macros.set_command_line_defines` | empty `StatementsNode` | unit/parser/test_conditional_compilation.py |
+| type_keyword (Integer, Float; 0.2.0) | `typesys.TYPES`, `tokens.TYPE_KEYWORDS`; removed names `tokens.REMOVED_TYPE_NAMES` → SYN107 in `Lexer.identifiers()`; removed suffixes `tokens.REMOVED_NUMERIC_SUFFIXES` → SYN108 in `numberize()` | `Integer`/`Float` (`NumericValue`), `IntegerArray`/`FloatArray` | unit/types/test_typesys.py, test_annotations_runtime.py, unit/lexer/test_lexer.py |
 
 ## Lexer / frontend
 

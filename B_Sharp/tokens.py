@@ -69,16 +69,12 @@ TYPE_KEYWORDS = [
     "NaN",
     "List",
     "Bool",
-    "Long",
+    "Integer",
     "Char",
     "Empty",
     "Tuple",
-    "Short",
     "Float",
-    "Single",
-    "Double",
     "String",
-    "Integer",
     "Function",
 ]
 
@@ -107,7 +103,7 @@ KEYWORDS = [
     "pass",
     "true",
     "Char",
-    "Long",
+    "Integer",
     "false",
     "catch",
     "using",
@@ -116,21 +112,29 @@ KEYWORDS = [
     "while",
     "Empty",
     "Tuple",
-    "Short",
     "Float",
-    "Double",
     "String",
-    "Single",
     "return",
     "struct",
     "pragma",
-    "Integer",
     "continue",
     "function",
     "Function",
     "container",
     "self",
 ]
+
+# Numeric type names removed in B# 0.2.0, with their replacement. They
+# are rejected by the lexer with a hint (SYN107).
+REMOVED_TYPE_NAMES = {
+    "Short": "Integer",
+    "Single": "Integer",
+    "Long": "Integer",
+    "Double": "Float",
+}
+
+# Numeric literal suffix letters removed in B# 0.2.0 (SYN108).
+REMOVED_NUMERIC_SUFFIXES = ("l", "i", "s", "b", "f", "d")
 
 # Predefined Language Special Keywords
 SPECIAL_MACRO_KEYWORDS = [

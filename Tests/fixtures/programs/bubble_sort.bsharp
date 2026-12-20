@@ -1,6 +1,6 @@
 // Bubble sort on a typed array; arguments are copies.
 // @feature: TYP.arrays, RUN.copy, RUN.lists
-fn bubble(xs : Long[]) -> Long[] {
+fn bubble(xs : Integer[]) -> Integer[] {
     var n = xs.length
     for (var i = 0; i < n; i++) {
         for (var j = 0; j < n - i - 1; j++) {
@@ -14,7 +14,7 @@ fn bubble(xs : Long[]) -> Long[] {
     return xs
 }
 
-var data : Long[] = [5, 3, 9, 1, 7, 2]
+var data : Integer[] = [5, 3, 9, 1, 7, 2]
 var sorted = bubble(data)
 __writeln(sorted)
 __writeln(data)

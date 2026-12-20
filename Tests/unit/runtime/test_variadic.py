@@ -15,8 +15,8 @@ feature = pytest.mark.feature
 
 SHOW = "fn show(values...) { return values }\n"
 SUM = (
-    "fn sum(nums... : Long) -> Long {\n"
-    "    var total : Long = 0\n"
+    "fn sum(nums... : Integer) -> Integer {\n"
+    "    var total : Integer = 0\n"
     "    for (var i = 0; i < nums.length; i++) { total = total + nums[i] }\n"
     "    return total\n"
     "}\n"
@@ -51,14 +51,14 @@ def test_typed_variadic_collects_into_a_typed_array(call, value):
 @pytest.mark.parametrize(
     "src, value",
     [
-        ("fn f(xs... : Long) { return xs.type }\nf(1)", '"Array"'),
-        # literals narrow per argument, like a scalar `x : Short` parameter
-        ("fn f(xs... : Short) { return xs[0].type }\nf(1, 2)", '"Short"'),
-        ("fn f(xs... : Double) { return xs }\nf(1.5, 2.0)", "[1.5, 2.0]"),
+        ("fn f(xs... : Integer) { return xs.type }\nf(1)", '"Array"'),
+        # each argument is checked like a scalar `x : Integer` parameter
+        ("fn f(xs... : Integer) { return xs[0].type }\nf(1, 2)", '"Integer"'),
+        ("fn f(xs... : Float) { return xs }\nf(1.5, 2.0)", "[1.5, 2.0]"),
         ('fn f(xs... : String) { return xs }\nf("a", "b")', '["a", "b"]'),
         # element types without a typed array still collect into a List
         ("fn f(fs... : Function) { return fs.type }\nf(__writeln)", '"List"'),
-        ("fn f(xs... : Long[]) { return xs }\nf([1], [2, 3])", "[[1], [2, 3]]"),
+        ("fn f(xs... : Integer[]) { return xs }\nf([1], [2, 3])", "[[1], [2, 3]]"),
     ],
 )
 def test_typed_variadic_element_rules(src, value):
@@ -103,7 +103,7 @@ def test_container_methods_can_be_variadic():
 
 @feature("RUN.variadic", "SEM.enforce")
 def test_enforce_mode_does_not_require_a_type_on_the_variadic():
-    src = '!pragma enforce\nfn f(xs...) -> Long { return xs.length }\nf(1, "a")'
+    src = '!pragma enforce\nfn f(xs...) -> Integer { return xs.length }\nf(1, "a")'
     expect_value(src, "2")
 
 
@@ -135,15 +135,15 @@ def test_variadic_declaration_errors(src, code):
     "src, code",
     [
         ("fn f(xs...) {}\nf(xs = [1])", "RUN154"),
-        ("fn f(xs... : Long) {}\nf(1, xs = 2)", "RUN154"),
-        ("fn f(n : Long, xs...) {}\nf()", "RUN122"),
+        ("fn f(xs... : Integer) {}\nf(1, xs = 2)", "RUN154"),
+        ("fn f(n : Integer, xs...) {}\nf()", "RUN122"),
         ("fn f(a, xs...) {}\nf(1, a = 2)", "RUN143"),
         ("fn f(xs...) {}\nf(xs = 1, 2)", "RUN154"),
         ("fn f(a, xs...) {}\nf(a = 1, 2)", "RUN141"),
-        ("fn f(xs... : Short) {}\nf(1, 100000)", "ASN005"),
-        ("fn f(xs... : Short) {}\nvar y = 5\nf(y)", "ASN005"),
+        ("fn f(xs... : Integer) {}\nf(1, 2.5)", "ASN005"),
+        ("fn f(xs... : Float) {}\nvar y = 5\nf(y)", "ASN005"),
         ('fn f(xs... : String) {}\nf("a", 1)', "ASN005"),
-        ("fn f(xs... : Long) { xs = 5 }\nf(1)", "ASN005"),
+        ("fn f(xs... : Integer) { xs = 5 }\nf(1)", "ASN005"),
     ],
 )
 def test_variadic_call_errors(src, code):
@@ -220,7 +220,7 @@ def test_required_name_only_parameter_binds_by_name():
     ],
 )
 def test_spread_expands_into_positional_arguments(call, value):
-    prelude = "var xs = [2, 3]\nvar cast_arr : Long[] = [5, 6]\n"
+    prelude = "var xs = [2, 3]\nvar cast_arr : Integer[] = [5, 6]\n"
     expect_value(SHOW + prelude + call, value)
 
 
@@ -266,8 +266,8 @@ def test_spread_elements_are_copied_into_the_callee():
         ("fn f(xs...) {}\nf(5...)", "RUN156"),
         ('fn f(xs...) {}\nf("abc"...)', "RUN156"),
         ("fn add(a, b) {}\nadd([1, 2, 3]...)", "RUN122"),
-        # spread elements are values, not literals: no narrowing into Short
-        ("fn f(ns... : Short) {}\nvar ls = [1, 2]\nf(ls...)", "ASN005"),
+        # spread elements are values, not literals: an Integer is not a Float
+        ("fn f(ns... : Float) {}\nvar ls = [1, 2]\nf(ls...)", "ASN005"),
         ("fn f(a, xs...) {}\nf(a = 1, [2]...)", "RUN141"),
         ("var xs = [1]\nvar y = xs...", "SYN034"),
     ],

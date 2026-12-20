@@ -1,13 +1,13 @@
 // Recursive and iterative Fibonacci; typed functions and loops.
 // @feature: RUN.functions, RUN.control, TYP.annotations
-fn fib_rec(n : Long) -> Long {
+fn fib_rec(n : Integer) -> Integer {
     if n < 2 { return n }
     return fib_rec(n - 1) + fib_rec(n - 2)
 }
 
-fn fib_iter(n : Long) -> Long {
-    var a : Long = 0
-    var b : Long = 1
+fn fib_iter(n : Integer) -> Integer {
+    var a : Integer = 0
+    var b : Integer = 1
     for (var i = 0; i < n; i++) {
         var t = a + b
         a = b

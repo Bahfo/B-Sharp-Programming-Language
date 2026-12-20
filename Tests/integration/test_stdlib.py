@@ -50,7 +50,7 @@ def test_math_constants_are_const():
 @feature("STD.math")
 def test_math_module_is_type_enforced():
     outcome = use("StdMath/math.bsharp", "M_PIl.type")
-    assert outcome.value_repr == '"Double"'
+    assert outcome.value_repr == '"Float"'
 
 
 @feature("STD.f90")
