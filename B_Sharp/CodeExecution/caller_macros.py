@@ -5,7 +5,7 @@
 # Module: caller_macros.py: Per-file configuration driven by
 # `!pragma` caller macros.
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from B_Sharp.tokens import (
@@ -22,6 +22,7 @@ CALLER_MACROS = ("pragma",)
 DIRECTIVE_ARGS = {
     "enforce": None,
     "precision": "number",
+    "ffi": None,
 }
 
 MIN_PRECISION = 0
@@ -41,6 +42,8 @@ class FileConfig:
     enforce_types: bool = False
     precision: Optional[int] = None
     optimize: bool = False
+    # `!pragma ffi`: the file may declare `extern "C"` blocks.
+    ffi: bool = False
     # Names declared by the file's own `[#define] NAME` directives. Kept
     # here so REPL lines see names defined on earlier lines; a real file
     # always starts empty (defines never cross `using`).
@@ -180,12 +183,25 @@ def preprocess_pragmas(tokens, file_name):
                         {"name": "enforce"},
                     ),
                 )
-            cfg = FileConfig(enforce_types=True, precision=cfg.precision)
+            cfg = replace(cfg, enforce_types=True)
+        elif directive == "ffi":
+            if i >= n or not _is_separator(tokens[i]):
+                return (
+                    tokens,
+                    cfg,
+                    B_SharpSyntaxError(
+                        directive_tok.pos_start,
+                        directive_tok.pos_end,
+                        "SYN079",
+                        {"name": "ffi"},
+                    ),
+                )
+            cfg = replace(cfg, ffi=True)
         elif directive == "precision":
             arg_tok = tokens[i] if i < n else None
             if arg_tok is not None and arg_tok.type == TOKEN_IDENTIFIER:
                 if arg_tok.value == "default":
-                    cfg = FileConfig(enforce_types=cfg.enforce_types, precision=None)
+                    cfg = replace(cfg, precision=None)
                     i += 1
                 else:
                     return (
@@ -199,10 +215,7 @@ def preprocess_pragmas(tokens, file_name):
                     )
             elif arg_tok is not None and arg_tok.type == TOKEN_INT:
                 if MIN_PRECISION <= arg_tok.value <= MAX_PRECISION:
-                    cfg = FileConfig(
-                        enforce_types=cfg.enforce_types,
-                        precision=arg_tok.value,
-                    )
+                    cfg = replace(cfg, precision=arg_tok.value)
                     i += 1
                 else:
                     return (

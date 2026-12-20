@@ -89,6 +89,8 @@ FEATURES = [
     ("RUN.variadic", "runtime", "Variadic binding (List / T[]), name-only params, spread expansion", "instances.Function._bind_arguments, _build_variadic, interpreter._expand_spread"),
     ("RUN.structs", "runtime", "Struct definition, construction, fields", "instances.StructDefinition"),
     ("RUN.containers", "runtime", "Containers, ::, self", "interpreter.visit_ContainerDefNode"),
+    ("RUN.visibility", "runtime", "public/private members of containers (container-only) and structs (file-only)", "parser.visibility_member, interpreter._resolve_container_path, StructInstance.private_field_error"),
+    ("RUN.ffi", "runtime", "extern \"C\" blocks: C calls, Pointer, callbacks, !pragma ffi", "parser.extern_block, interpreter.visit_ExternNodeBlock, CodeExecution/__ffi.py"),
     ("RUN.try", "runtime", "try/catch, error classes, error properties", "interpreter.visit_TryCatchNode"),
     ("RUN.copy", "runtime", "Copy semantics of collections and structs", "interpreter.py, instances.py"),
     ("RUN.imports", "runtime", "Module loading, selective/circular/idempotent imports", "interpreter._load_module"),

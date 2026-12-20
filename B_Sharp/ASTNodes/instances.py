@@ -2877,7 +2877,31 @@ class StructDefinition(Value):
                 return None, err
 
         instance = StructInstance(self.name, exec_context.variables)
+        instance.definition_file = self.definition_file()
         return instance, None
+
+    def definition_file(self):
+        """File that defines this struct: the only file that may use its
+        private fields."""
+        return getattr(self.pos_start, "file_name", None)
+
+    def private_field_error(self, field, pos_start, pos_end, fields):
+        """RUN158 when code outside the struct's file names a private field."""
+        entry = fields.get(field)
+        if entry is None or entry.get("visibility", "public") != "private":
+            return None
+        if getattr(pos_start, "file_name", None) == self.definition_file():
+            return None
+        return RunTimeError(
+            pos_start,
+            pos_end,
+            "RUN158",
+            {
+                "field": field,
+                "struct_name": self.name,
+                "file_path": self.definition_file(),
+            },
+        )
 
     def _bind_fields(
         self, exec_context, args, arg_names, pos_start, pos_end, arg_is_literal=None
@@ -2935,6 +2959,11 @@ class StructDefinition(Value):
                 return RunTimeError(
                     err_pos_start, err_pos_end, "RUN143", {"param": field_name}
                 )
+            private_err = self.private_field_error(
+                field_name, err_pos_start, err_pos_end, variables
+            )
+            if private_err:
+                return private_err
 
             bindings[field_name] = value
             lit_fields[field_name] = bool(
@@ -2949,7 +2978,11 @@ class StructDefinition(Value):
         # *definition* file's decimals (fields are the struct's
         # storage). Falls back to the constructor call site.
         member_cfg = {}
+        flat_members = []
         for member_node in self.member_nodes or []:
+            # A public/private block holds fields of its own.
+            flat_members.extend(getattr(member_node, "member_nodes", [member_node]))
+        for member_node in flat_members:
             name_tok = getattr(member_node, "name", None)
             mpos = getattr(member_node, "pos_start", None)
             if name_tok is not None and mpos is not None:
@@ -3014,6 +3047,7 @@ class StructInstance(Value):
     def __init__(self, struct_name, environment):
         self.struct_name = struct_name
         self.environment = environment
+        self.definition_file = None  # set by StructDefinition.instantiate
 
         self.set_pos()
         self.set_context()
@@ -3083,6 +3117,24 @@ class StructInstance(Value):
                 {"name": name},
             )
         return self.environment.get(name, pos_start, pos_end)
+
+    def private_field_error(self, name, pos_start, pos_end):
+        """RUN158 when code outside the struct's file uses a private field."""
+        entry = self.environment.variables.get(name)
+        if entry is None or entry.get("visibility", "public") != "private":
+            return None
+        if getattr(pos_start, "file_name", None) == self.definition_file:
+            return None
+        return RunTimeError(
+            pos_start,
+            pos_end,
+            "RUN158",
+            {
+                "field": name,
+                "struct_name": self.struct_name,
+                "file_path": self.definition_file,
+            },
+        )
 
     def field_type(self, name):
         """Declared type class of a struct field (None when unannotated)."""

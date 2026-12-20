@@ -10,6 +10,12 @@ from B_Sharp.CodeExecution.caller_macros import (
 from B_Sharp.ASTNodes.instances import String
 
 
+def _is_true_builtin(value):
+    """A language builtin (not a ForeignFunction bound by `extern`,
+    which subclasses BuiltinFunction but belongs to its module)."""
+    return isinstance(value, BuiltinFunction) and not hasattr(value, "c_func")
+
+
 class RunTimeResult:
     def __init__(self):
         self.error = None
@@ -1617,6 +1623,11 @@ class Interpreter:
             return res.success(Integer(size).set_context(context).set_pos(*pos))
 
         if isinstance(obj, StructInstance):
+            private_err = obj.private_field_error(
+                _property, node.pos_start, node.pos_end
+            )
+            if private_err:
+                return res.failure(private_err)
             field_val, err = obj.get_field(_property, node.pos_start, node.pos_end)
             if err:
                 return res.failure(
@@ -2074,7 +2085,7 @@ class Interpreter:
         return {
             name: entry
             for name, entry in module_context.variables.variables.items()
-            if not isinstance(entry["value"], BuiltinFunction)
+            if not _is_true_builtin(entry["value"])
             and name not in imported
         }
 
@@ -2471,6 +2482,12 @@ class Interpreter:
             )
         for tok in path_toks[1:-1]:
             child = scope.children.get(tok.value)
+            if (
+                child is not None
+                and getattr(child, "visibility", "public") == "private"
+                and not self._inside_container(scope)
+            ):
+                return None, None, None, self._private_member_error(scope, tok)
             if child is None:
                 if tok.value in scope.members.variables:
                     return None, None, None, RunTimeError(
@@ -2499,7 +2516,124 @@ class Interpreter:
                 "RUN147",
                 {"member": last.value, "container": scope.qualified_name},
             )
+        if entry.get("visibility", "public") == "private" and not self._inside_container(
+            scope
+        ):
+            return None, None, None, self._private_member_error(scope, last)
         return scope, last.value, entry, None
+
+    def visit_ExternNodeBlock(self, node, context):
+        """Loads the C library and binds every declared function as a
+        const ForeignFunction. Every symbol is looked up before any is
+        bound, so a misspelt name fails at the `extern` line."""
+        from B_Sharp.CodeExecution.__ffi import (
+            CallbackType,
+            ForeignFunction,
+            load_library,
+        )
+
+        res = RunTimeResult()
+        if not self._cfg(node).ffi:
+            return res.failure(
+                RunTimeError(node.pos_start, node.pos_end, "RUN164", {})
+            )
+
+        file_name = node.pos_start.file_name
+        base_dir = None
+        if file_name and os.path.isfile(file_name):
+            base_dir = os.path.dirname(os.path.abspath(file_name))
+        library = load_library(node.library, base_dir)
+        if library is None:
+            return res.failure(
+                RunTimeError(
+                    node.pos_start, node.pos_end, "RUN161", {"library": node.library}
+                )
+            )
+
+        callbacks = {
+            cb.name_tok.value: CallbackType(
+                cb.name_tok.value,
+                [(p.value, t) for p, t in cb.params],
+                cb.return_type,
+            )
+            for cb in node.callbacks
+        }
+        bound = []
+        for fn in node.functions:
+            name = fn.name_tok.value
+            try:
+                c_func = getattr(library, name)
+            except AttributeError:
+                return res.failure(
+                    RunTimeError(
+                        fn.pos_start,
+                        fn.pos_end,
+                        "RUN163",
+                        {"name": name, "library": node.library},
+                    )
+                )
+            foreign = ForeignFunction(
+                name,
+                c_func,
+                [(p.value, t) for p, t in fn.params],
+                fn.return_type,
+                callbacks,
+            )
+            bound.append((fn, foreign))
+
+        for fn, foreign in bound:
+            foreign.set_context(context)
+            _, error = context.variables.set_pos(fn.pos_start, fn.pos_end).define(
+                name=fn.name_tok.value, data_type=None, value=foreign, is_const=True
+            )
+            if error:
+                return res.failure(error)
+        return res.success(Empty().set_context(context))
+
+    def visit_VisibilityBlockNode(self, node, context):
+        """Struct body: define the fields, then mark the new ones.
+
+        (Container bodies unpack these blocks in visit_ContainerDefNode.)
+        """
+        res = RunTimeResult()
+        table = context.variables.variables
+        before = set(table)
+        for member in node.member_nodes:
+            res.register(self.visit(member, context))
+            if res.error:
+                return res
+        for name in [n for n in table if n not in before]:
+            table[name]["visibility"] = node.visibility
+        return res.success(Empty().set_context(context))
+
+    @staticmethod
+    def _flatten_visibility(member_nodes):
+        """Yields (member, visibility) for a container body, unpacking
+        `public`/`private` blocks; members outside one are public."""
+        for member in member_nodes:
+            if isinstance(member, VisibilityBlockNode):
+                for inner in member.member_nodes:
+                    yield inner, member.visibility
+            else:
+                yield member, "public"
+
+    def _inside_container(self, scope):
+        """True when the running code belongs to `scope` or to a container
+        nested in it: its methods, its init code, nested containers."""
+        current = self._self_stack[-1] if self._self_stack else None
+        while current is not None:
+            if current is scope:
+                return True
+            current = current.parent_scope
+        return False
+
+    def _private_member_error(self, scope, tok):
+        return RunTimeError(
+            tok.pos_start,
+            tok.pos_end,
+            "RUN157",
+            {"member": tok.value, "container": scope.qualified_name},
+        )
 
     def _current_self_scope(self, node):
         """Innermost owning container for `self`, or (None, error)."""
@@ -2639,7 +2773,7 @@ class Interpreter:
 
         self._self_stack.append(new_scope)
         try:
-            for stmt in node.member_nodes:
+            for stmt, visibility in self._flatten_visibility(node.member_nodes):
                 if isinstance(stmt, ContainerDefNode):
                     saved = self._member_def
                     self._member_def = (new_scope, exec_ctx)
@@ -2650,6 +2784,7 @@ class Interpreter:
                     if r.error:
                         res.failure(r.error)
                         break
+                    new_scope.children[stmt.name.value].visibility = visibility
                 elif isinstance(
                     stmt,
                     (
@@ -2703,6 +2838,7 @@ class Interpreter:
                             break
                         entry = exec_ctx.variables.variables.pop(key)
                         entry["kind"] = kind
+                        entry["visibility"] = visibility
                         new_scope.members.variables[key] = entry
                     if res.error:
                         break
@@ -2819,6 +2955,11 @@ class Interpreter:
             )
 
         if isinstance(obj, StructInstance):
+            private_err = obj.private_field_error(
+                node.property_name.value, node.pos_start, node.pos_end
+            )
+            if private_err:
+                return res.failure(private_err)
             if isinstance(node.target, CallNode):
                 prop_name = node.property_name.value
                 return res.failure(

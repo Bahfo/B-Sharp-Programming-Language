@@ -540,6 +540,51 @@ ERROR_CATALOG = {
         "message": "Numeric suffix '{suffix}' was removed in B# 0.2.0",
         "hint": "Write the number without a suffix: whole numbers are Integer, numbers with a '.' are Float; use cast() to convert",
     },
+    "SYN109": {
+        "name": "Syntax Error",
+        "message": "'{keyword}' is only allowed directly inside a container or struct body",
+        "hint": "Mark container or struct members: container C {{ private var x = 0 }}",
+    },
+    "SYN110": {
+        "name": "Syntax Error",
+        "message": "'{keyword}' cannot be nested inside another public or private block",
+        "hint": "Close the first block before starting the next one",
+    },
+    "SYN111": {
+        "name": "Syntax Error",
+        "message": "Expected a member or '{{' after '{keyword}'",
+        "hint": "Write '{keyword} var x = 0' or '{keyword} {{ ... }}'",
+    },
+    "SYN112": {
+        "name": "Syntax Error",
+        "message": "'extern' is only allowed at file level",
+        "hint": "Declare C functions outside functions, blocks, containers and structs",
+    },
+    "SYN113": {
+        "name": "Syntax Error",
+        "message": "Unsupported ABI '{abi}' in extern block",
+        "hint": "Only extern \"C\" is supported",
+    },
+    "SYN114": {
+        "name": "Syntax Error",
+        "message": "Expected 'from \"library\"' after extern \"C\"",
+        "hint": "Write: extern \"C\" from \"libm\" {{ ... }}",
+    },
+    "SYN115": {
+        "name": "Syntax Error",
+        "message": "'{name}' is declared twice in this extern block",
+        "hint": "Declare each C function and callback type once",
+    },
+    "SYN116": {
+        "name": "Syntax Error",
+        "message": "Only C function and callback declarations are allowed in an extern block",
+        "hint": "Write 'fn name(p : c_int) -> c_int' or 'callback Name(p : c_int) -> c_int', with no body",
+    },
+    "SYN117": {
+        "name": "Syntax Error",
+        "message": "Unknown or missing C type '{type_name}'",
+        "hint": "C types: c_int8..c_int64, c_uint8..c_uint64, c_int, c_uint, c_long, c_ulong, c_size, c_float, c_double, c_bool, c_string, Pointer, a callback type declared in the block; c_void for returns only",
+    },
     "SYN098": {
         "name": "Syntax Error",
         "message": "Function '{func}' already has a variadic parameter '{param}...'",
@@ -1019,6 +1064,51 @@ ERROR_CATALOG = {
         "name": "RunTime Error",
         "message": "Cannot spread a value of type {type_name}",
         "hint": "Only List, Array and Tuple values can be spread with '...'",
+    },
+    "RUN157": {
+        "name": "RunTime Error",
+        "message": "'{member}' is private to container {container}",
+        "hint": "Private members can only be used by the container's own code; use one of its public members",
+    },
+    "RUN158": {
+        "name": "RunTime Error",
+        "message": "Field '{field}' of struct {struct_name} is private to {file_path}",
+        "hint": "Private struct fields can only be used in the file that defines the struct",
+    },
+    "RUN159": {
+        "name": "RunTime Error",
+        "message": "Argument {index} of C function '{name}' must be {expected}, got {type_name}",
+        "hint": "Pass a value of the B# type the C type maps to (Integer, Float, Bool, String, Pointer, Function, or none for NULL)",
+    },
+    "RUN160": {
+        "name": "RunTime Error",
+        "message": "Value {value} does not fit C type {c_type} ({where} of '{name}')",
+        "hint": "C integer types have fixed ranges; check the value before the call",
+    },
+    "RUN161": {
+        "name": "RunTime Error",
+        "message": "C library '{library}' could not be loaded",
+        "hint": "Check the library name or path; relative paths are resolved from the B# file's folder",
+    },
+    "RUN162": {
+        "name": "RunTime Error",
+        "message": "C function '{name}' takes {expected} argument(s), got {actual}",
+        "hint": "Pass exactly the arguments declared in the extern block",
+    },
+    "RUN163": {
+        "name": "RunTime Error",
+        "message": "C function '{name}' was not found in library '{library}'",
+        "hint": "Check the function name and that the library exports it",
+    },
+    "RUN164": {
+        "name": "RunTime Error",
+        "message": "'extern' requires '!pragma ffi' at the top of the file",
+        "hint": "Foreign calls can crash the interpreter; enable them explicitly with !pragma ffi",
+    },
+    "RUN165": {
+        "name": "RunTime Error",
+        "message": "Callback '{name}' was called from another thread",
+        "hint": "B# callbacks can only run on the thread that runs the program",
     },
     # ==================== ASSIGNMENT ERRORS ====================
     "ASN001": {

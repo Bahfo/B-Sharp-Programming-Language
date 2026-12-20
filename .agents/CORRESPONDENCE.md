@@ -60,6 +60,8 @@ current tree (`B_Sharp/ASTNodes/parser.py` unless noted).
 | preproc_cond (ifver/ifdef/ifndef/else) | `_conditional_block()`, `_skip_conditional_branch()`, `_is_defined()` | none (chosen branch's `StatementsNode`) / empty block | unit/parser/test_conditional_compilation.py, test_statements.py |
 | define_stmt | `_define()` (names on `Parser.defines` → `FileConfig.defines`); `-D` via `bsharp.py` → `caller_macros.set_command_line_defines` | empty `StatementsNode` | unit/parser/test_conditional_compilation.py |
 | type_keyword (Integer, Float; 0.2.0) | `typesys.TYPES`, `tokens.TYPE_KEYWORDS`; removed names `tokens.REMOVED_TYPE_NAMES` → SYN107 in `Lexer.identifiers()`; removed suffixes `tokens.REMOVED_NUMERIC_SUFFIXES` → SYN108 in `numberize()` | `Integer`/`Float` (`NumericValue`), `IntegerArray`/`FloatArray` | unit/types/test_typesys.py, test_annotations_runtime.py, unit/lexer/test_lexer.py |
+| struct_vis / member_vis (public, private) | `visibility_member()`, `_body_types` stack; containers: `visit_ContainerDefNode` + `_flatten_visibility`, check in `_resolve_container_path`; structs: `visit_VisibilityBlockNode`, `StructInstance.private_field_error`, `StructDefinition._bind_fields` | `VisibilityBlockNode` | unit/runtime/test_visibility.py |
+| extern_block / extern_fn / extern_cb (`extern "C"`) | `extern_block()`, `_extern_function()`, `_c_type()`; `visit_ExternNodeBlock`; `CodeExecution/__ffi.py` (`C_TYPES`, `to_c`/`from_c`, `load_library`, `ForeignFunction`, `Pointer`, callbacks); `!pragma ffi` in `caller_macros.FileConfig.ffi` | `ExternNodeBlock`, `ExternFunctionNode` | unit/runtime/test_ffi.py |
 
 ## Lexer / frontend
 

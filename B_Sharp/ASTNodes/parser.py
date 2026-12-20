@@ -12,6 +12,7 @@ from B_Sharp.Errors.errors import *
 from B_Sharp.ASTNodes.nodes import *
 from B_Sharp.ASTNodes.instances import *
 from B_Sharp.builtins import BuiltinFunction, register_builtins
+from B_Sharp.CodeExecution.__ffi import C_TYPES
 from B_Sharp.CodeExecution.__predefined import (
     __match_macro_to_os as match_macro_to_os,
 )
@@ -103,6 +104,7 @@ class Parser:
         # Bodies (block(), try, container) entered; `[#define]` is only
         # legal at depth 0. Conditional blocks do not count.
         self._scope_depth = 0
+        self._body_types = []  # container, struct, block or visibility
         # `[#define]` names of this file (a REPL session carries them over).
         self.defines = set(getattr(self.file_config, "defines", ()))
         self.forward()
@@ -359,9 +361,7 @@ class Parser:
                 # The block is never closed: an unterminated conditional
                 # block is a syntax error, not a silently accepted construct.
                 return res.failure(
-                    B_SharpSyntaxError(
-                        pos_start, self.current_token.pos_end, "SYN093"
-                    )
+                    B_SharpSyntaxError(pos_start, self.current_token.pos_end, "SYN093")
                 )
             res.register_forward()
             self.forward()  # consume [#endif]
@@ -1343,6 +1343,284 @@ class Parser:
             TryCatchNode(pos_start, final_pos_end, body_node, catch_nodes)
         )
 
+    def visibility_member(self):
+        """Parses `public`/`private` inside a container or struct body.
+
+        Two forms: a block (`private { var a \n fn f() {} }`) or a single
+        member (`private var a`). Both produce a VisibilityBlockNode whose
+        members the container/struct marks with the visibility. Allowed
+        only directly in a container or struct body; never nested.
+        """
+        res = ParserResults()
+        kw = self.current_token
+
+        if self._body_types and self._body_types[-1] == "visibility":
+            return res.failure(
+                B_SharpSyntaxError(
+                    kw.pos_start, kw.pos_end, "SYN110", {"keyword": kw.value}
+                )
+            )
+        if not self._body_types or self._body_types[-1] not in ("container", "struct"):
+            return res.failure(
+                B_SharpSyntaxError(
+                    kw.pos_start, kw.pos_end, "SYN109", {"keyword": kw.value}
+                )
+            )
+
+        res.register_forward()
+        self.forward()
+
+        self._body_types.append("visibility")
+        try:
+            if self.current_token.type == TOKEN_LCURLY:
+                res.register_forward()
+                self.forward()
+                self._skip_newlines(res)
+                members = []
+                while self.current_token.type != TOKEN_RCURLY:
+                    if self.current_token.type == TOKEN_EOF:
+                        return res.failure(
+                            B_SharpSyntaxError(
+                                self.current_token.pos_start,
+                                self.current_token.pos_end,
+                                "SYN036",
+                            )
+                        )
+                    stmt = res.register(self.statement())
+                    if res.error:
+                        return res
+                    members.append(stmt)
+                    self._skip_newlines(res)
+                pos_end = self.current_token.pos_end
+                res.register_forward()
+                self.forward()
+            else:
+                if self.current_token.type in (
+                    TOKEN_NEWLINE,
+                    TOKEN_SEMICOLON,
+                    TOKEN_RCURLY,
+                    TOKEN_EOF,
+                ):
+                    return res.failure(
+                        B_SharpSyntaxError(
+                            self.current_token.pos_start,
+                            self.current_token.pos_end,
+                            "SYN111",
+                            {"keyword": kw.value},
+                        )
+                    )
+                stmt = res.register(self.statement())
+                if res.error:
+                    return res
+                members = [stmt]
+                pos_end = stmt.pos_end
+        finally:
+            self._body_types.pop()
+
+        declarations = (
+            VariableAssignNode,
+            MultiVariableAssignNode,
+            FunctionDefNode,
+            StructDefNode,
+            ContainerDefNode,
+        )
+        for member in members:
+            if not isinstance(member, declarations):
+                return res.failure(
+                    B_SharpSyntaxError(
+                        member.pos_start,
+                        member.pos_end,
+                        "SYN111",
+                        {"keyword": kw.value},
+                    )
+                )
+
+        return res.success(
+            VisibilityBlockNode(kw.value, members, kw.pos_start, pos_end)
+        )
+
+    def _extern_error(self, code, params=None, tok=None):
+        tok = tok or self.current_token
+        return ParserResults().failure(
+            B_SharpSyntaxError(tok.pos_start, tok.pos_end, code, params or {})
+        )
+
+    def extern_block(self):
+        """Parses `extern "C" from "library" { ... }`.
+
+        The block holds C function declarations
+        (`fn name(p : c_type, ...) [-> c_type]`, no body) and callback
+        types (`callback Name(p : c_type) [-> c_type]`) that later
+        parameters may use. Legal only at file level. `from`,
+        `callback` and the C type names are not keywords: they are
+        matched by value here only.
+        """
+        res = ParserResults()
+        extern_tok = self.current_token
+
+        if self._scope_depth > 0 or self._body_types:
+            return self._extern_error("SYN112")
+        res.register_forward()
+        self.forward()
+
+        if self.current_token.type != TOKEN_STRING or self.current_token.value != "C":
+            return self._extern_error("SYN113", {"abi": self.current_token.value})
+        res.register_forward()
+        self.forward()
+
+        if not (
+            self.current_token.type == TOKEN_IDENTIFIER
+            and self.current_token.value == "from"
+        ):
+            return self._extern_error("SYN114")
+        res.register_forward()
+        self.forward()
+        if self.current_token.type != TOKEN_STRING:
+            return self._extern_error("SYN114")
+        library = self.current_token.value
+        res.register_forward()
+        self.forward()
+
+        if self.current_token.type != TOKEN_LCURLY:
+            return self._extern_error("SYN035")
+        res.register_forward()
+        self.forward()
+        self._skip_newlines(res)
+
+        functions = []
+        callbacks = []
+        seen = set()
+        while self.current_token.type != TOKEN_RCURLY:
+            if self.current_token.type == TOKEN_EOF:
+                return self._extern_error("SYN036")
+            is_callback = (
+                self.current_token.type == TOKEN_IDENTIFIER
+                and self.current_token.value == "callback"
+            )
+            decl = res.register(
+                self._extern_function(
+                    {cb.name_tok.value for cb in callbacks}, is_callback
+                )
+            )
+            if res.error:
+                return res
+            name = decl.name_tok.value
+            if name in seen:
+                return self._extern_error("SYN115", {"name": name}, decl.name_tok)
+            seen.add(name)
+            (callbacks if is_callback else functions).append(decl)
+            self._skip_newlines(res)
+
+        pos_end = self.current_token.pos_end
+        res.register_forward()
+        self.forward()
+        return res.success(
+            ExternNodeBlock(
+                "C", library, functions, extern_tok.pos_start, pos_end, callbacks
+            )
+        )
+
+    def _extern_function(self, callback_names, is_callback):
+        """One `fn name(p : c_type, ...) [-> c_type]` (or `callback Name(...)`)
+        with no body. Function parameters may use the callback types
+        declared earlier in the block; callbacks may not."""
+        res = ParserResults()
+        starts_ok = is_callback or (
+            self.current_token.type == TOKEN_KEYWORD
+            and self.current_token.value in ("fn", "function")
+        )
+        if not starts_ok:
+            return self._extern_error("SYN116")
+        pos_start = self.current_token.pos_start
+        res.register_forward()
+        self.forward()
+
+        if self.current_token.type != TOKEN_IDENTIFIER:
+            return self._extern_error("SYN116")
+        name_tok = self.current_token
+        res.register_forward()
+        self.forward()
+
+        if self.current_token.type != TOKEN_LPAREN:
+            return self._extern_error("SYN116")
+        res.register_forward()
+        self.forward()
+
+        param_types = set() if is_callback else callback_names
+        params = []
+        seen_params = set()
+        while self.current_token.type != TOKEN_RPAREN:
+            if self.current_token.type != TOKEN_IDENTIFIER:
+                return self._extern_error("SYN116")
+            param_tok = self.current_token
+            if param_tok.value in seen_params:
+                return self._extern_error("SYN115", {"name": param_tok.value})
+            seen_params.add(param_tok.value)
+            res.register_forward()
+            self.forward()
+            if self.current_token.type != TOKEN_COLON:  # C parameters must be typed
+                return self._extern_error("SYN117", {"type_name": ""})
+            res.register_forward()
+            self.forward()
+            c_type = self._c_type(res, param_types, allow_void=False)
+            if res.error:
+                return res
+            params.append((param_tok, c_type))
+            if self.current_token.type == TOKEN_COMMA:
+                res.register_forward()
+                self.forward()
+                # A long signature may continue on the next line.
+                while self.current_token.type == TOKEN_NEWLINE:
+                    res.register_forward()
+                    self.forward()
+            elif self.current_token.type != TOKEN_RPAREN:
+                return self._extern_error("SYN116")
+        pos_end = self.current_token.pos_end
+        res.register_forward()
+        self.forward()  # ')'
+
+        return_type = "c_void"
+        if self.current_token.type == TOKEN_ARROW:
+            res.register_forward()
+            self.forward()
+            ret_tok = self.current_token
+            return_type = self._c_type(res, set(), allow_void=True)
+            if res.error:
+                return res
+            if is_callback and return_type == "c_string":
+                # A string returned from a callback would point at memory
+                # Python frees right away.
+                return self._extern_error(
+                    "SYN117", {"type_name": "c_string"}, ret_tok
+                )
+            pos_end = ret_tok.pos_end
+
+        if self.current_token.type == TOKEN_LCURLY:  # bodies are not allowed
+            return self._extern_error("SYN116")
+
+        return res.success(
+            ExternFunctionNode(name_tok, params, return_type, pos_start, pos_end)
+        )
+
+    def _c_type(self, res, callback_names, allow_void):
+        """Reads one C type name (or a declared callback type); records
+        SYN117 on `res` when it is not one."""
+        tok = self.current_token
+        valid = tok.type in (TOKEN_IDENTIFIER, TOKEN_KEYWORD) and (
+            (tok.value in C_TYPES and (allow_void or tok.value != "c_void"))
+            or tok.value in callback_names
+        )
+        if not valid:
+            res.failure(
+                B_SharpSyntaxError(
+                    tok.pos_start, tok.pos_end, "SYN117", {"type_name": tok.value}
+                )
+            )
+            return None
+        res.register_forward()
+        self.forward()
+        return tok.value
+
     def statement(self):
         res = ParserResults()
 
@@ -1422,6 +1700,10 @@ class Parser:
                 return self.container_def()
             elif self.current_token.value == "self":
                 return self.self_statement()
+            elif self.current_token.value in ("public", "private"):
+                return self.visibility_member()
+            elif self.current_token.value == "extern":
+                return self.extern_block()
 
         # Prefix ++i / --i
         if self.current_token.type in (TOKEN_INC, TOKEN_DEC):
@@ -1591,11 +1873,13 @@ class Parser:
 
         self._block_depth += 1
         self._scope_depth += 1
+        self._body_types.append("block")
         try:
             statements_node = res.register(self.statements())
         finally:
             self._block_depth -= 1
             self._scope_depth -= 1
+            self._body_types.pop()
         if res.error:
             return res
 
@@ -2341,9 +2625,7 @@ class Parser:
             res.register_forward()
             self.forward()
         else:
-            param = self._parse_param(
-                res, var_name_tok, seen_param_names, "SYN060"
-            )
+            param = self._parse_param(res, var_name_tok, seen_param_names, "SYN060")
             if res.error:
                 return res
             arg_nodes.append(param[:3])
@@ -2357,9 +2639,7 @@ class Parser:
 
                 # Parameters after a variadic are name-only: it takes every
                 # remaining positional argument.
-                param = self._parse_param(
-                    res, var_name_tok, seen_param_names, "SYN063"
-                )
+                param = self._parse_param(res, var_name_tok, seen_param_names, "SYN063")
                 if res.error:
                     return res
                 if param[3] and variadic_name is not None:
@@ -2570,18 +2850,28 @@ class Parser:
                     )
                 )
 
-            stmt = res.register(self.statement())
+            self._body_types.append("struct")
+            try:
+                stmt = res.register(self.statement())
+            finally:
+                self._body_types.pop()
             if res.error:
                 return res
-            # Only var/const allowed inside struct (C-style) – includes MultiVariableAssignNode for `var a, b: Type`
-            if not isinstance(stmt, (VariableAssignNode, MultiVariableAssignNode)):
-                return res.failure(
-                    B_SharpSyntaxError(
-                        stmt.pos_start,
-                        stmt.pos_end,
-                        "SYN073",
+            # Only var/const allowed inside struct (C-style) – includes
+            # MultiVariableAssignNode for `var a, b: Type`, also inside a
+            # public/private block.
+            fields = (
+                stmt.member_nodes if isinstance(stmt, VisibilityBlockNode) else [stmt]
+            )
+            for field in fields:
+                if not isinstance(field, (VariableAssignNode, MultiVariableAssignNode)):
+                    return res.failure(
+                        B_SharpSyntaxError(
+                            field.pos_start,
+                            field.pos_end,
+                            "SYN073",
+                        )
                     )
-                )
             member_nodes.append(stmt)
 
             self._skip_newlines(res)
@@ -2726,10 +3016,12 @@ class Parser:
                 )
 
             self._scope_depth += 1
+            self._body_types.append("container")
             try:
                 stmt = res.register(self.statement())
             finally:
                 self._scope_depth -= 1
+                self._body_types.pop()
             if res.error:
                 return res
             member_nodes.append(stmt)

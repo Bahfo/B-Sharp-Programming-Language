@@ -89,6 +89,21 @@
     "body": ["container ${1:Name} {", "\t${0}", "}"],
     "description": "B# container definition (top level or nested in container)"
   },
+  "B# private block": {
+    "prefix": "private",
+    "body": ["private {", "\t${0}", "}"],
+    "description": "B# private members (container: its own code only; struct: its own file only)"
+  },
+  "B# extern block": {
+    "prefix": "extern",
+    "body": ["extern \"C\" from \"${1:libm}\" {", "\tfn ${2:cos}(${3:x} : ${4:c_double}) -> ${5:c_double}", "}"],
+    "description": "B# C functions from a library (needs !pragma ffi at the top of the file)"
+  },
+  "B# public block": {
+    "prefix": "public",
+    "body": ["public {", "\t${0}", "}"],
+    "description": "B# public members of a container or struct (the default)"
+  },
   "B# self": {
     "prefix": "self",
     "body": "self.${1:member}",

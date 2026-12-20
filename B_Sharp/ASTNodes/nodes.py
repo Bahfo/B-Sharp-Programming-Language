@@ -271,6 +271,22 @@ class ForNode:
         return f"for ({self.init_node}; {self.condition_node}; {self.update_node}) {self.body_node}"
 
 
+class VisibilityBlockNode:
+    """`public`/`private` members of a container or struct: either a block
+    (`private { ... }`) or a single member (`private var x`). Not a scope:
+    its members are defined in the enclosing body and marked with
+    `visibility`."""
+
+    def __init__(self, visibility, member_nodes, pos_start, pos_end):
+        self.visibility = visibility  # "public" | "private"
+        self.member_nodes = member_nodes
+        self.pos_start = pos_start
+        self.pos_end = pos_end
+
+    def __repr__(self):
+        return f"{self.visibility} {{ {self.member_nodes} }}"
+
+
 class SpreadNode:
     """`expr...` in a call's argument list: the elements of a List, Array
     or Tuple are passed as separate positional arguments."""
@@ -568,6 +584,35 @@ class SelfAssignNode:
 
     def __repr__(self):
         return f"self.{self.member_tok.value} = {self.value_node}"
+
+
+class ExternFunctionNode:
+    def __init__(self, name_tok, params, return_type, pos_start, pos_end):
+        self.name_tok = name_tok
+        self.params = params
+        self.return_type = return_type
+        self.pos_start = pos_start
+        self.pos_end = pos_end
+
+    def __repr__(self):
+        params = ", ".join(f"{name.value} : {c_type}" for name, c_type in self.params)
+        return f"fn {self.name_tok.value}({params}) -> {self.return_type}"
+
+
+class ExternNodeBlock:
+    def __init__(self, abi, library, functions, pos_start, pos_end, callbacks=None):
+        self.abi = abi
+        self.library = library
+        self.functions = functions
+        # `callback Name(p : c_type) -> c_type` declarations: C function
+        # pointer types usable as parameter types in this block. Same
+        # shape as a function declaration (ExternFunctionNode).
+        self.callbacks = callbacks or []
+        self.pos_start = pos_start
+        self.pos_end = pos_end
+
+    def __repr__(self):
+        return f'extern "{self.abi}" from "{self.library}" {{ {self.functions} }}'
 
 
 def is_signed_numeric_literal(node):

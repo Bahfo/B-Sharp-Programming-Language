@@ -102,6 +102,7 @@ KEYWORDS = [
     "none",
     "pass",
     "true",
+    "self",
     "Char",
     "Integer",
     "false",
@@ -113,15 +114,17 @@ KEYWORDS = [
     "Empty",
     "Tuple",
     "Float",
+    "extern",
     "String",
     "return",
     "struct",
     "pragma",
+    "public",
+    "private",
     "continue",
     "function",
     "Function",
     "container",
-    "self",
 ]
 
 # Numeric type names removed in B# 0.2.0, with their replacement. They
