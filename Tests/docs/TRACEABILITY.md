@@ -1,8 +1,8 @@
-<!-- Snapshot generated 2026-12-19 by `python Tests/run.py coverage --slow` / `python Tests/run.py bench`. Regenerate; do not edit by hand. Live copies: Tests/reports/. -->
+<!-- Snapshot generated 2026-12-20 by `python Tests/run.py coverage --slow` / `python Tests/run.py bench`. Regenerate; do not edit by hand. Live copies: Tests/reports/. -->
 
 # Feature-to-test traceability matrix
 
-## LEX.int — Integer literals (default Long)
+## LEX.int — Integer literals (default Integer)
 
 Implementation: `lexer.py:numberize` · status: implemented · classification: **fully tested**
 
@@ -13,6 +13,10 @@ Implementation: `lexer.py:numberize` · status: implemented · classification: *
 - `unit/lexer/test_lexer.py::test_integer_literal[7-7]`
 - `unit/lexer/test_lexer.py::test_integer_literal[9223372036854775807-9223372036854775807]`
 - `unit/lexer/test_lexer.py::test_integer_literal[99999999999999999999-99999999999999999999]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[0x1F-expected3]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[5for-expected1]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[5if-expected0]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[5x-expected2]`
 
 ## LEX.float — Float literals incl. scientific notation
 
@@ -31,52 +35,7 @@ Implementation: `lexer.py:numberize` · status: implemented · classification: *
 - `unit/lexer/test_lexer.py::test_number_boundaries[x.y-expected3]`
 - `unit/lexer/test_lexer.py::test_two_decimal_points_is_lex002`
 
-## LEX.suffix — Numeric type suffixes b s i L f d
-
-Implementation: `lexer.py:numberize, typesys.SUFFIX_TO_TYPE` · status: implemented · classification: **fully tested**
-
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5L]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5b]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5i]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5s]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1e5i]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[1.5D-FLOAT-Double]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[1.5F-FLOAT-Float]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[1.5f-FLOAT-Float]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[1e5f-FLOAT-Float]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5B-INT-Short]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5I-INT-Integer]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5L-INT-Long]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5S-INT-Single]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5b-INT-Short]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5d-INT-Double]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5f-INT-Float]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5i-INT-Integer]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5l-INT-Long]`
-- `unit/lexer/test_lexer.py::test_numeric_suffix[5s-INT-Single]`
-- `unit/lexer/test_lexer.py::test_suffix_boundaries[0x1F-expected3]`
-- `unit/lexer/test_lexer.py::test_suffix_boundaries[5for-expected1]`
-- `unit/lexer/test_lexer.py::test_suffix_boundaries[5if-expected0]`
-- `unit/lexer/test_lexer.py::test_suffix_boundaries[5x-expected2]`
-- `unit/types/test_annotations_runtime.py::test_literal_types["a"-String]`
-- `unit/types/test_annotations_runtime.py::test_literal_types['a'-Char]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[(1, 2)-Tuple]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[1.5-Double]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[1.5f-Float]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5-Long]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5L-Long]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5b-Short]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5d-Double]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5f-Float]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5i-Integer]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5s-Single]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[[1]-List]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[inf-Inf]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[nan-NaN]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[none-Empty]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[true-Bool]`
-
-## LEX.string — Double-quoted strings and escapes
+## LEX.string — Float-quoted strings and escapes
 
 Implementation: `lexer.py:stringnize` · status: implemented · classification: **fully tested**
 
@@ -125,17 +84,13 @@ Implementation: `lexer.py:identifiers, tokens.py` · status: implemented · clas
 
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Bool]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Char]`
-- `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Double]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Empty]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Float]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Function]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Inf]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Integer]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[List]`
-- `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Long]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[NaN]`
-- `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Short]`
-- `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Single]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[String]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[Tuple]`
 - `unit/lexer/test_lexer.py::test_every_keyword_lexes_as_keyword[and]`
@@ -187,19 +142,19 @@ Implementation: `lexer.py:identifiers, tokens.py` · status: implemented · clas
 - `unit/lexer/test_lexer.py::test_os_macro_names_are_predefined_tokens[__DARWIN]`
 - `unit/lexer/test_lexer.py::test_os_macro_names_are_predefined_tokens[__GNU_LINUX]`
 - `unit/lexer/test_lexer.py::test_os_macro_names_are_predefined_tokens[__NT_KERNEL]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[0x1F-expected3]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[5for-expected1]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[5if-expected0]`
+- `unit/lexer/test_lexer.py::test_suffix_boundaries[5x-expected2]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Bool]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Char]`
-- `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Double]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Empty]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Float]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Function]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Inf]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Integer]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[List]`
-- `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Long]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[NaN]`
-- `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Short]`
-- `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Single]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[String]`
 - `unit/lexer/test_lexer.py::test_type_keywords_are_keywords[Tuple]`
 
@@ -325,12 +280,26 @@ Implementation: `lexer.py, error_catalog LEX/SYN` · status: implemented · clas
 - `unit/lexer/test_lexer.py::test_illegal_characters[\xe9]`
 - `unit/lexer/test_lexer.py::test_illegal_characters[`]`
 - `unit/lexer/test_lexer.py::test_illegal_characters[|]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5L]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5b]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5i]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1.5s]`
-- `unit/lexer/test_lexer.py::test_integer_suffix_on_float_is_syn083[1e5i]`
 - `unit/lexer/test_lexer.py::test_lexing_stops_at_first_error`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5D]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5F]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5L]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5f]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1e5f]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5B]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5I]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5L]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5S]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5b]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5d]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5f]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5i]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5l]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5s]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Double-Float]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Long-Integer]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Short-Integer]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Single-Integer]`
 - `unit/lexer/test_lexer.py::test_string_errors["-SYN003]`
 - `unit/lexer/test_lexer.py::test_string_errors["\\-SYN003]`
 - `unit/lexer/test_lexer.py::test_string_errors["\\0"-SYN002]`
@@ -368,8 +337,10 @@ Implementation: `lexer.py:check_pragma/check_predefined_macros` · status: imple
 - `unit/lexer/test_lexer.py::test_pragma_macro_token`
 - `unit/lexer/test_lexer.py::test_preprocessor_closing_bracket_is_optional`
 - `unit/lexer/test_lexer.py::test_preprocessor_tokens[define]`
+- `unit/lexer/test_lexer.py::test_preprocessor_tokens[else]`
 - `unit/lexer/test_lexer.py::test_preprocessor_tokens[endif]`
 - `unit/lexer/test_lexer.py::test_preprocessor_tokens[ifdef]`
+- `unit/lexer/test_lexer.py::test_preprocessor_tokens[ifndef]`
 - `unit/lexer/test_lexer.py::test_preprocessor_tokens[ifver]`
 
 ## LEX.ellipsis — '...' ellipsis token
@@ -429,7 +400,7 @@ Implementation: `parser.py:_unary` · status: implemented · classification: **f
 - `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[1, [2, 3]]-[-1, [-2, -3]]]`
 - `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[inf, 2]-[-inf, -2]]`
 - `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[[1, 2] * ["a", "b"]-["a", "bb"]]`
-- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[var a : Double[] = [1.5, 2.0]\n(-a).type-"Array"]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[var a : Float[] = [1.5, 2.0]\n(-a).type-"Array"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_minus_rejects_non_numbers[-"a"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_minus_rejects_non_numbers[-__writeln]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_minus_rejects_non_numbers[-nan]`
@@ -442,7 +413,7 @@ Implementation: `parser.py:_unary` · status: implemented · classification: **f
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[-5--5]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[-inf--inf]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[not true-false]`
-- `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[var x : Short = 5\n(-x).type-"Short"]`
+- `unit/runtime/test_pragmas_preprocessor.py::test_unary_operators[var x : Integer = 5\n(-x).type-"Integer"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+"a"]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+__writeln]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_unary_plus_rejects_non_numbers[+nan]`
@@ -483,8 +454,8 @@ Implementation: `parser.py:_atom, make_list` · status: implemented · classific
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[[1, 2-SYN023]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[[1,,2]-SYN007]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1)-SYN084]`
+- `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, Integer, 2)-SYN084]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, List)-SYN085]`
-- `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, Long, 2)-SYN084]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, Nope)-SYN018]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[f(1, )-SYN007]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[x[..]-SYN007]`
@@ -496,8 +467,8 @@ Implementation: `parser.py:var_decl` · status: implemented · classification: *
 
 - `unit/parser/test_statements.py::test_declaration_errors[const x-SYN020]`
 - `unit/parser/test_statements.py::test_declaration_errors[var 1 = 2-SYN015]`
-- `unit/parser/test_statements.py::test_declaration_errors[var Long = 1-SYN015]`
-- `unit/parser/test_statements.py::test_declaration_errors[var a, b : Long = 1, 2-SYN019]`
+- `unit/parser/test_statements.py::test_declaration_errors[var Integer = 1-SYN015]`
+- `unit/parser/test_statements.py::test_declaration_errors[var a, b : Integer = 1, 2-SYN019]`
 - `unit/parser/test_statements.py::test_declaration_errors[var none = 1-SYN015]`
 - `unit/parser/test_statements.py::test_declaration_errors[var self = 1-SYN015]`
 - `unit/parser/test_statements.py::test_declaration_errors[var true = 1-SYN015]`
@@ -505,19 +476,19 @@ Implementation: `parser.py:var_decl` · status: implemented · classification: *
 - `unit/parser/test_statements.py::test_declaration_errors[var x : = 1-None]`
 - `unit/parser/test_statements.py::test_declaration_errors[var-SYN015]`
 - `unit/parser/test_statements.py::test_declaration_trees[const k = 2-(const k 2)]`
+- `unit/parser/test_statements.py::test_declaration_trees[var x : Integer = 1-(var x:Integer 1)]`
 - `unit/parser/test_statements.py::test_declaration_trees[var x : Integer-(var x:Integer nil)]`
-- `unit/parser/test_statements.py::test_declaration_trees[var x : Long = 1-(var x:Long 1)]`
 - `unit/parser/test_statements.py::test_declaration_trees[var x = 1-(var x 1)]`
 - `unit/parser/test_statements.py::test_declaration_trees[var x = var y = 3-(var x (var y 3))]`
 - `unit/parser/test_statements.py::test_declaration_trees[var x-(var x nil)]`
 - `unit/parser/test_statements.py::test_declaration_trees[x = 3-(set x 3)]`
 - `unit/parser/test_statements.py::test_multi_declaration_node`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declaration_errors[const a, b = 2\na = 1-MOD002]`
-- `unit/runtime/test_arrays_and_more.py::test_multi_declaration_errors[var a, b : Short = 300-ASN005]`
+- `unit/runtime/test_arrays_and_more.py::test_multi_declaration_errors[var a, b : Float = 300-ASN005]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declaration_errors[var a, b = (1, 2, 3)-ASN007]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declarations[const a, b = 2\na * b-4]`
-- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Long = 5\na + b-10]`
-- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Long\na + b-0]`
+- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Integer = 5\na + b-10]`
+- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Integer\na + b-0]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b = (1, "x")\nb-"x"]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b, c = (1, 2, 3)\na + b + c-6]`
 
@@ -525,44 +496,40 @@ Implementation: `parser.py:var_decl` · status: implemented · classification: *
 
 Implementation: `parser.py:_parse_type_after_base` · status: implemented · classification: **fully tested**
 
-- `unit/parser/test_parser_errors.py::test_syntax_error_code[var x : Long[]`
+- `unit/parser/test_parser_errors.py::test_syntax_error_code[var x : Integer[]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[var x : Tuple(2 :]`
 - `unit/parser/test_statements.py::test_invalid_type_annotations[Foo-SYN018]`
-- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(-1 : Long)-SYN081]`
+- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(-1 : Integer)-SYN081]`
 - `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(-SYN081]`
 - `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(Foo)-SYN081]`
-- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(Long-SYN081]`
+- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(Integer-SYN081]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Bool]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Char]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Double]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Empty]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Float]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Function]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Inf]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Integer[][]]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Integer[]]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Integer]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[List]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Long[][]]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Long[]]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Long]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[NaN]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Short]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Single]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[String[]]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[String]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Tuple()]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(2 : Long)]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(2 : Long, 3 : String)]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(3 : Tuple(2 : Long))]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(Long)]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(Long, String)]`
-- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(Long[])]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(2 : Integer)]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(2 : Integer, 3 : String)]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(3 : Tuple(2 : Integer))]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(Integer)]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(Integer, String)]`
+- `unit/parser/test_statements.py::test_valid_type_annotations[Tuple(Integer[])]`
 - `unit/parser/test_statements.py::test_valid_type_annotations[Tuple]`
 
 ## PAR.fn — Function definitions (fn/function, defaults, return type)
 
 Implementation: `parser.py:fn_def` · status: implemented · classification: **fully tested**
 
-- `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> Long]`
+- `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> Integer]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> Tuple(]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> { }]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() return 1]`
@@ -578,14 +545,14 @@ Implementation: `parser.py:fn_def` · status: implemented · classification: **f
 - `unit/parser/test_statements.py::test_function_definition_errors[fn f() -> Foo { }-SYN064]`
 - `unit/parser/test_statements.py::test_function_definition_errors[fn f(a, a) { }-SYN062]`
 - `unit/parser/test_statements.py::test_function_definition_errors[fn f(x,) { }-SYN063]`
-- `unit/parser/test_statements.py::test_function_definition_errors[fn foo(foo : Long) { }-SHD001]`
-- `unit/parser/test_statements.py::test_function_definitions_parse[fn f() -> Long[] { return [1] }]`
-- `unit/parser/test_statements.py::test_function_definitions_parse[fn f() -> Tuple(2 : Long) { return 1, 2 }]`
+- `unit/parser/test_statements.py::test_function_definition_errors[fn foo(foo : Integer) { }-SHD001]`
+- `unit/parser/test_statements.py::test_function_definitions_parse[fn f() -> Integer[] { return [1] }]`
+- `unit/parser/test_statements.py::test_function_definitions_parse[fn f() -> Tuple(2 : Integer) { return 1, 2 }]`
 - `unit/parser/test_statements.py::test_function_definitions_parse[fn f() { fn g() { return 1 }\nreturn g }]`
 - `unit/parser/test_statements.py::test_function_definitions_parse[fn f() { return }]`
 - `unit/parser/test_statements.py::test_function_definitions_parse[fn f() { }]`
-- `unit/parser/test_statements.py::test_function_definitions_parse[fn f(a : Long, b : String) -> Long { return a }]`
-- `unit/parser/test_statements.py::test_function_definitions_parse[fn f(a = 1, b : Long = 2) { return a }]`
+- `unit/parser/test_statements.py::test_function_definitions_parse[fn f(a : Integer, b : String) -> Integer { return a }]`
+- `unit/parser/test_statements.py::test_function_definitions_parse[fn f(a = 1, b : Integer = 2) { return a }]`
 - `unit/parser/test_statements.py::test_function_definitions_parse[fn f(a) { return a }]`
 - `unit/parser/test_statements.py::test_function_definitions_parse[function f() { }]`
 - `unit/parser/test_statements.py::test_incomplete_function_definitions[fn f() -> { }]`
@@ -615,7 +582,7 @@ Implementation: `parser.py:call, finish_call` · status: implemented · classifi
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[A::B::c-(:: A B c)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[A::b-(:: A b)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[A::f(1)-(call (:: A f) 1)]`
-- `unit/parser/test_expressions_ast.py::test_postfix_and_calls[cast(1.5, Long)-(cast 1.5 Long)]`
+- `unit/parser/test_expressions_ast.py::test_postfix_and_calls[cast(1.5, Integer)-(cast 1.5 Integer)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[cast(x + 1, String)-(cast (+ x 1) String)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[f()()-(call (call f))]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[f()-(call f)]`
@@ -643,7 +610,7 @@ Implementation: `parser.py:call, parse_index_or_slice` · status: implemented ·
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[A::B::c-(:: A B c)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[A::b-(:: A b)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[A::f(1)-(call (:: A f) 1)]`
-- `unit/parser/test_expressions_ast.py::test_postfix_and_calls[cast(1.5, Long)-(cast 1.5 Long)]`
+- `unit/parser/test_expressions_ast.py::test_postfix_and_calls[cast(1.5, Integer)-(cast 1.5 Integer)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[cast(x + 1, String)-(cast (+ x 1) String)]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[f()()-(call (call f))]`
 - `unit/parser/test_expressions_ast.py::test_postfix_and_calls[f()-(call f)]`
@@ -801,7 +768,7 @@ Implementation: `parser.py:struct_def` · status: implemented · classification:
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[struct]`
 - `unit/parser/test_statements.py::test_struct_body_only_allows_declarations`
 - `unit/parser/test_statements.py::test_struct_definitions[struct P { const k = 1 }]`
-- `unit/parser/test_statements.py::test_struct_definitions[struct P { var x : Long\nvar y = 1 }]`
+- `unit/parser/test_statements.py::test_struct_definitions[struct P { var x : Integer\nvar y = 1 }]`
 - `unit/parser/test_statements.py::test_struct_definitions[struct P { var x = 0 }]`
 - `unit/parser/test_statements.py::test_struct_definitions[struct P { }]`
 
@@ -833,8 +800,8 @@ Implementation: `parser.py:_cast_expression` · status: implemented · classific
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[cast(1,]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[cast(]`
 - `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[[cast(1, Bool), cast(0, Bool)]-[true, false]]`
-- `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[cast(1, Double) + cast(2, Double)-3.0]`
-- `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[cast(cast(3.7, Long), String)-"3"]`
+- `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[cast(1, Float) + cast(2, Float)-3.0]`
+- `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[cast(cast(3.7, Integer), String)-"3"]`
 - `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[fn f(x) { return cast(x, String) }\nf(9)-"9"]`
 - `unit/runtime/test_arrays_and_more.py::test_cast_parsing_contexts[var cast = 5\ncast + 1-6]`
 
@@ -875,8 +842,8 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[[1, 2-SYN023]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[[1,,2]-SYN007]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1)-SYN084]`
+- `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, Integer, 2)-SYN084]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, List)-SYN085]`
-- `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, Long, 2)-SYN084]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[cast(1, Nope)-SYN018]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[f(1, )-SYN007]`
 - `unit/parser/test_expressions_ast.py::test_malformed_expressions[x[..]-SYN007]`
@@ -896,7 +863,7 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[do]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[f(]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[f(a =]`
-- `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> Long]`
+- `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> Integer]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> Tuple(]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() -> { }]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[fn f() return 1]`
@@ -931,7 +898,7 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[try { 1 } catch]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[try { 1]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[try]`
-- `unit/parser/test_parser_errors.py::test_syntax_error_code[var x : Long[]`
+- `unit/parser/test_parser_errors.py::test_syntax_error_code[var x : Integer[]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[var x : Tuple(2 :]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[while true {]`
 - `unit/parser/test_parser_errors.py::test_syntax_error_code[while true]`
@@ -955,8 +922,8 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 - `unit/parser/test_statements.py::test_control_errors[if-SYN007]`
 - `unit/parser/test_statements.py::test_declaration_errors[const x-SYN020]`
 - `unit/parser/test_statements.py::test_declaration_errors[var 1 = 2-SYN015]`
-- `unit/parser/test_statements.py::test_declaration_errors[var Long = 1-SYN015]`
-- `unit/parser/test_statements.py::test_declaration_errors[var a, b : Long = 1, 2-SYN019]`
+- `unit/parser/test_statements.py::test_declaration_errors[var Integer = 1-SYN015]`
+- `unit/parser/test_statements.py::test_declaration_errors[var a, b : Integer = 1, 2-SYN019]`
 - `unit/parser/test_statements.py::test_declaration_errors[var none = 1-SYN015]`
 - `unit/parser/test_statements.py::test_declaration_errors[var self = 1-SYN015]`
 - `unit/parser/test_statements.py::test_declaration_errors[var true = 1-SYN015]`
@@ -967,7 +934,7 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 - `unit/parser/test_statements.py::test_function_definition_errors[fn f() -> Foo { }-SYN064]`
 - `unit/parser/test_statements.py::test_function_definition_errors[fn f(a, a) { }-SYN062]`
 - `unit/parser/test_statements.py::test_function_definition_errors[fn f(x,) { }-SYN063]`
-- `unit/parser/test_statements.py::test_function_definition_errors[fn foo(foo : Long) { }-SHD001]`
+- `unit/parser/test_statements.py::test_function_definition_errors[fn foo(foo : Integer) { }-SHD001]`
 - `unit/parser/test_statements.py::test_incomplete_control_flow_is_rejected[do { }]`
 - `unit/parser/test_statements.py::test_incomplete_control_flow_is_rejected[for (var i = 0) { }]`
 - `unit/parser/test_statements.py::test_incomplete_control_flow_is_rejected[for (var i = 0; i < 1; i++)]`
@@ -980,10 +947,10 @@ Implementation: `parser.py` · status: implemented · classification: **fully te
 - `unit/parser/test_statements.py::test_incomplete_function_definitions[fn f() {]`
 - `unit/parser/test_statements.py::test_incomplete_function_definitions[fn f(]`
 - `unit/parser/test_statements.py::test_invalid_type_annotations[Foo-SYN018]`
-- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(-1 : Long)-SYN081]`
+- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(-1 : Integer)-SYN081]`
 - `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(-SYN081]`
 - `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(Foo)-SYN081]`
-- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(Long-SYN081]`
+- `unit/parser/test_statements.py::test_invalid_type_annotations[Tuple(Integer-SYN081]`
 - `unit/parser/test_statements.py::test_return_tuple_is_single_line`
 - `unit/parser/test_statements.py::test_stray_tokens_are_rejected[)]`
 - `unit/parser/test_statements.py::test_stray_tokens_are_rejected[,]`
@@ -1022,8 +989,13 @@ Implementation: `parser.py:_check_version` · status: implemented · classificat
 
 - `conformance/test_approved_rules.py::test_sem13_unterminated_ifver`
 - `regression/test_fixed_defects.py::test_r011_nested_ifver_in_skipped_block`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifdef] __BSHARP\n__writeln(1)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifdef] __GNU_LINUX\n__writeln(1)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifdef] __NT_KERNEL\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifver] __NT_KERNEL\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_define_inside_a_kept_conditional_counts`
 - `unit/parser/test_statements.py::test_nested_blocks_inside_skipped_block`
-- `unit/parser/test_statements.py::test_preprocessor_errors[[#endif]-SYN034]`
+- `unit/parser/test_statements.py::test_preprocessor_errors[[#endif]-SYN103]`
 - `unit/parser/test_statements.py::test_preprocessor_errors[[#ifver] FOO\n[#endif]-SYN007]`
 - `unit/parser/test_statements.py::test_preprocessor_errors[[#ifver] __GNU_LINUX-SYN093]`
 - `unit/parser/test_statements.py::test_preprocessor_errors[[#ifver] __NT_KERNEL\n1-SYN093]`
@@ -1032,22 +1004,65 @@ Implementation: `parser.py:_check_version` · status: implemented · classificat
 - `unit/runtime/test_pragmas_preprocessor.py::test_skipped_block_is_not_parsed_or_run`
 - `unit/runtime/test_pragmas_preprocessor.py::test_skipped_block_must_still_lex`
 
-## PAR.ifdef — [#ifdef]/[#define] preprocessor directives
+## PAR.ifdef — [#ifdef]/[#ifndef]/[#else]/[#define] and -D NAME
 
-Implementation: `parser.py:_pass (stub)` · status: not_implemented · classification: **not implemented**
-Known defects: D001
+Implementation: `parser.py:_conditional_block, _define; bsharp.py -D` · status: implemented · classification: **fully tested**
 
-- `unit/parser/test_statements.py::test_define_directive_is_rejected`
+- `regression/test_fixed_defects.py::test_r035_ifdef_crashed_the_parser[[#ifdef] X\n1\n[#endif]\n2-2]`
+- `regression/test_fixed_defects.py::test_r035_ifdef_crashed_the_parser[[#ifdef]-SYN101]`
+- `unit/parser/test_conditional_compilation.py::test_a_defined_name_is_not_a_variable`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifdef] __BSHARP\n__writeln(1)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifdef] __GNU_LINUX\n__writeln(1)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifdef] __NT_KERNEL\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_builtin_names[[#ifver] __NT_KERNEL\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_command_line_define_in_process`
+- `unit/parser/test_conditional_compilation.py::test_conditional_inside_a_function_body`
+- `unit/parser/test_conditional_compilation.py::test_define_applies_only_from_its_line_on`
+- `unit/parser/test_conditional_compilation.py::test_define_inside_a_kept_conditional_counts`
+- `unit/parser/test_conditional_compilation.py::test_define_inside_a_skipped_branch_does_not_count`
+- `unit/parser/test_conditional_compilation.py::test_defines_do_not_cross_using_but_command_line_defines_do`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[1\n[#endif]-SYN103]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define] 3-SYN101]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define] X 1-SYN106]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define] X\n[#ifdef] X\n1\n[#else]\n2-SYN093]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define] X\n[#ifdef] X\n1\n[#else]\n2\n[#else]\n3\n[#endif]-SYN104]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define] __BSHARP-SYN105]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define] __NT_KERNEL-SYN105]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#define]-SYN101]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#else]-SYN103]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#ifdef] 5\n[#endif]-SYN101]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#ifdef] X\n1-SYN093]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#ifdef] X\n1\n[#else]\n2-SYN093]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#ifdef] X\n[#else]\n[#else]\n[#endif]-SYN104]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[[#ifdef]-SYN101]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[container C {\n[#define] X\n}-SYN102]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[fn f() {\n[#define] X\n}-SYN102]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[if true { [#define] X }-SYN102]`
+- `unit/parser/test_conditional_compilation.py::test_directive_errors[try {\n[#define] X\n} catch e { }-SYN102]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#define] X\n[#ifdef] X\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#define] X\n[#ifdef] X\n__writeln(1)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#define] X\n[#ifndef] X\n__writeln(1)\n[#endif]\n__writeln(2)-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#ifdef] X\n1\n[#endif]\n__writeln(2)-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#ifdef] X\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-2\n]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#ifndef] X\n__writeln(1)\n[#else]\n__writeln(2)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_ifdef_ifndef_else_choose_a_branch[[#ifndef] X\n__writeln(1)\n[#endif]-1\n]`
+- `unit/parser/test_conditional_compilation.py::test_nested_blocks_and_else_inside_a_skipped_branch`
+- `unit/parser/test_conditional_compilation.py::test_repeated_define_is_harmless`
+- `unit/parser/test_conditional_compilation.py::test_repl_keeps_defines_across_lines`
+- `unit/parser/test_conditional_compilation.py::test_skipped_branch_is_never_parsed`
+- `unit/parser/test_conditional_compilation.py::test_variables_are_not_defined_names[const DEBUG = 1\n[#ifdef] DEBUG\n__writeln(1)\n[#endif]]`
+- `unit/parser/test_conditional_compilation.py::test_variables_are_not_defined_names[var DEBUG = true\n[#ifdef] DEBUG\n__writeln(1)\n[#endif]]`
+- `unit/parser/test_statements.py::test_define_takes_a_name_not_a_value`
 - `unit/parser/test_statements.py::test_ifdef_does_not_crash_the_parser[[#ifdef] X\n1\n[#endif]]`
 - `unit/parser/test_statements.py::test_ifdef_does_not_crash_the_parser[[#ifdef]]`
 
-## TYP.table — Type table: i8 i16 i32 i64 float double i1 ptr
+## TYP.table — Type table: Integer i64, Float double, i1, ptr
 
 Implementation: `typesys.TYPES` · status: implemented · classification: **fully tested**
 
 - `unit/types/test_typesys.py::test_abi_tags_are_unique_and_nonzero`
-- `unit/types/test_typesys.py::test_defaults_and_suffix_table`
-- `unit/types/test_typesys.py::test_numeric_rank_order`
+- `unit/types/test_typesys.py::test_defaults`
+- `unit/types/test_typesys.py::test_only_two_numeric_types`
 - `unit/types/test_typesys.py::test_reference_types_are_ptr[Array]`
 - `unit/types/test_typesys.py::test_reference_types_are_ptr[Error]`
 - `unit/types/test_typesys.py::test_reference_types_are_ptr[Function]`
@@ -1057,35 +1072,26 @@ Implementation: `typesys.TYPES` · status: implemented · classification: **full
 - `unit/types/test_typesys.py::test_reference_types_are_ptr[String]`
 - `unit/types/test_typesys.py::test_reference_types_are_ptr[Struct]`
 - `unit/types/test_typesys.py::test_reference_types_are_ptr[Tuple]`
+- `unit/types/test_typesys.py::test_removed_numeric_types_are_gone[Double]`
+- `unit/types/test_typesys.py::test_removed_numeric_types_are_gone[Long]`
+- `unit/types/test_typesys.py::test_removed_numeric_types_are_gone[Short]`
+- `unit/types/test_typesys.py::test_removed_numeric_types_are_gone[Single]`
 - `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Bool-bool-1-i1]`
 - `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Char-char-32-i32]`
-- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Double-float-64-double]`
 - `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Empty-empty-0-i8]`
-- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Float-float-32-float]`
-- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Integer-int-32-i32]`
-- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Long-int-64-i64]`
-- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Short-int-8-i8]`
-- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Single-int-16-i16]`
+- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Float-float-64-double]`
+- `unit/types/test_typesys.py::test_scalar_types_map_to_llvm_types[Integer-int-64-i64]`
 - `unit/types/test_typesys.py::test_signedness`
 
 ## TYP.promotion — Numeric promotion rules
 
-Implementation: `typesys.promote` · status: implemented · classification: **fully tested**
+Implementation: `typesys.promote` · status: implemented · classification: **partially tested**
 
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Float-Double-Double]`
 - `unit/types/test_typesys.py::test_promotion_is_symmetric[Float-Float-Float]`
 - `unit/types/test_typesys.py::test_promotion_is_symmetric[Integer-Float-Float]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Integer-Long-Long]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Long-Double-Double]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Long-Float-Double]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Short-Double-Double]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Short-Float-Float]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Short-Long-Long]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Short-Short-Short]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Short-Single-Single]`
-- `unit/types/test_typesys.py::test_promotion_is_symmetric[Single-Integer-Integer]`
+- `unit/types/test_typesys.py::test_promotion_is_symmetric[Integer-Integer-Integer]`
 
-## TYP.ranges — Integer ranges, wrap/fit helpers
+## TYP.ranges — 64-bit Integer range, wrap/fit helpers
 
 Implementation: `typesys.wrap_signed/fits_signed` · status: implemented · classification: **fully tested**
 
@@ -1093,10 +1099,7 @@ Implementation: `typesys.wrap_signed/fits_signed` · status: implemented · clas
 - `unit/types/test_typesys.py::test_fits_signed_edges[32]`
 - `unit/types/test_typesys.py::test_fits_signed_edges[64]`
 - `unit/types/test_typesys.py::test_fits_signed_edges[8]`
-- `unit/types/test_typesys.py::test_integer_ranges[Integer--2147483648-2147483647]`
-- `unit/types/test_typesys.py::test_integer_ranges[Long--9223372036854775808-9223372036854775807]`
-- `unit/types/test_typesys.py::test_integer_ranges[Short--128-127]`
-- `unit/types/test_typesys.py::test_integer_ranges[Single--32768-32767]`
+- `unit/types/test_typesys.py::test_integer_ranges[Integer--9223372036854775808-9223372036854775807]`
 - `unit/types/test_typesys.py::test_wrap_signed[-129-8-127]`
 - `unit/types/test_typesys.py::test_wrap_signed[-9223372036854775809-64-9223372036854775807]`
 - `unit/types/test_typesys.py::test_wrap_signed[0-16-0]`
@@ -1107,142 +1110,142 @@ Implementation: `typesys.wrap_signed/fits_signed` · status: implemented · clas
 - `unit/types/test_typesys.py::test_wrap_signed[65535-16--1]`
 - `unit/types/test_typesys.py::test_wrap_signed[9223372036854775808-64--9223372036854775808]`
 
-## TYP.f32 — binary32 rounding and display
-
-Implementation: `typesys.to_f32/f32_repr` · status: implemented · classification: **fully tested**
-
-- `regression/test_fixed_defects.py::test_r016_float_printed_like_an_integer[5f-5.0]`
-- `regression/test_fixed_defects.py::test_r016_float_printed_like_an_integer[var x : Float\nx-0.0]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[-2.5--2.5]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[-inf--inf]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[0.0-0.0]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[0.1-0.1]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[16777216.0-16777216.0]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[1e+20-1e+20]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[5.0-5.0]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[inf-inf]`
-- `unit/types/test_typesys.py::test_f32_repr_is_shortest_round_trip[nan-nan]`
-- `unit/types/test_typesys.py::test_f32_repr_round_trips`
-- `unit/types/test_typesys.py::test_to_f32_matches_ieee_binary32[-2.5]`
-- `unit/types/test_typesys.py::test_to_f32_matches_ieee_binary32[0.1]`
-- `unit/types/test_typesys.py::test_to_f32_matches_ieee_binary32[0.3333333333333333]`
-- `unit/types/test_typesys.py::test_to_f32_matches_ieee_binary32[16777217.0]`
-- `unit/types/test_typesys.py::test_to_f32_matches_ieee_binary32[1e-40]`
-- `unit/types/test_typesys.py::test_to_f32_matches_ieee_binary32[3.4e+38]`
-- `unit/types/test_typesys.py::test_to_f32_overflow_is_infinite`
-
-## TYP.annotations — Strict annotations and literal narrowing
+## TYP.annotations — Strict annotations
 
 Implementation: `instances.EnvironmentVariable, typesys.context_literal` · status: implemented · classification: **fully tested**
 
 - `end_to_end/test_programs.py::test_program[fibonacci]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Bool = 1-ASN005]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Char = "a"-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Double = 1-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Double = inf-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Double = nan-ASN005]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Empty = 1-ASN004]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Float = 1-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Float = 5.0\nvar y : Integer = x-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Float = inf-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Float = nan-ASN005]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Function = 1-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = "a"-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = -9223372036854775809-MTH001]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = 1\nx = x + 0.5-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = 2.0-ASN005]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = 5.5-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = 5\nvar y : Long = x-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = 5\nvar y : Float = x-ASN005]`
+- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Integer = 9223372036854775808-MTH001]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : List = 1-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Long = "a"-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Long = 2.0-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Long = 5\nvar y : Integer = x-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Short = -129-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Short = 100\nx = x + 100-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Short = 128-ASN005]`
-- `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : Short = 200b-MTH001]`
 - `unit/types/test_annotations_runtime.py::test_annotation_violations[var x : String = 'a'-ASN005]`
 - `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Bool-Bool-false]`
-- `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Double-Double-0.0]`
 - `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Empty-Empty-none]`
 - `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Float-Float-0.0]`
 - `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Integer-Integer-0]`
-- `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Long-Long-0]`
-- `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Short-Short-0]`
-- `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : Single-Single-0]`
 - `unit/types/test_annotations_runtime.py::test_declared_defaults[var x : String-String-""]`
-- `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Double = 2.5\nx-Double]`
 - `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Float = 2.5\nx-Float]`
+- `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Integer = -9223372036854775808\nx-Integer]`
 - `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Integer = 5\nx-Integer]`
-- `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Short = -128\nx-Short]`
-- `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Short = 100b\nx-Short]`
-- `unit/types/test_annotations_runtime.py::test_literal_narrowing_into_annotation[var x : Short = 127\nx-Short]`
 - `unit/types/test_annotations_runtime.py::test_literal_types["a"-String]`
 - `unit/types/test_annotations_runtime.py::test_literal_types['a'-Char]`
 - `unit/types/test_annotations_runtime.py::test_literal_types[(1, 2)-Tuple]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[1.5-Double]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[1.5f-Float]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5-Long]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5L-Long]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5b-Short]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5d-Double]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5f-Float]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5i-Integer]`
-- `unit/types/test_annotations_runtime.py::test_literal_types[5s-Single]`
+- `unit/types/test_annotations_runtime.py::test_literal_types[1.5-Float]`
+- `unit/types/test_annotations_runtime.py::test_literal_types[1e5-Float]`
+- `unit/types/test_annotations_runtime.py::test_literal_types[5-Integer]`
+- `unit/types/test_annotations_runtime.py::test_literal_types[5.0-Float]`
 - `unit/types/test_annotations_runtime.py::test_literal_types[[1]-List]`
 - `unit/types/test_annotations_runtime.py::test_literal_types[inf-Inf]`
 - `unit/types/test_annotations_runtime.py::test_literal_types[nan-NaN]`
 - `unit/types/test_annotations_runtime.py::test_literal_types[none-Empty]`
 - `unit/types/test_annotations_runtime.py::test_literal_types[true-Bool]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[1 + 1.5-Double]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[5 / 2-Double]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0f\na + 1.0f-Float]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0f\nvar b : Integer = 1\na + b-Float]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0f\nvar b : Long = 1\na + b-Double]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Short = 1\na + 1-Long]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Short = 1\nvar b : Integer = 2\na + b-Integer]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Short = 1\nvar b : Short = 2\na + b-Short]`
-- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[2.5-True-Double-result4]`
-- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[200-False-Short-result1]`
-- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[5-False-Double-result2]`
-- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[5-False-Short-result0]`
-- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[5.0-True-Long-result3]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[1 + 1.5-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[5 / 2-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0\na + 1.0-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0\nvar b : Integer = 1\na + b-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Integer = 1\nvar b : Float = 1.0\na + b-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Integer = 1\nvar b : Integer = 2\na + b-Integer]`
+- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[2.5-True-Float-result4]`
+- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[5-False-Float-result2]`
+- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[5-False-Integer-result0]`
+- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[5.0-True-Integer-result3]`
+- `unit/types/test_typesys.py::test_context_literal_is_kind_strict[9223372036854775808-False-Integer-result1]`
+
+## TYP.removed — Removed type names and suffixes report SYN107/SYN108
+
+Implementation: `lexer.py:identifiers/numberize, tokens.REMOVED_TYPE_NAMES` · status: implemented · classification: **fully tested**
+
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5D]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5F]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5L]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1.5f]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[1e5f]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5B]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5I]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5L]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5S]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5b]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5d]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5f]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5i]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5l]`
+- `unit/lexer/test_lexer.py::test_removed_numeric_suffix_is_syn108[5s]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Double-Float]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Long-Integer]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Short-Integer]`
+- `unit/lexer/test_lexer.py::test_removed_type_name_is_syn107[Single-Integer]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[1.5D]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[1.5f]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[1e5f]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5L]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5b]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5d]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5f]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5i]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5l]`
+- `unit/types/test_annotations_runtime.py::test_removed_numeric_suffixes_are_syn108[5s]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[cast(1, Double)]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[fn f(x : Long) { return x }]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[var a : Long[] = [1]]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[var x : Double = 1.5]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[var x : Long = 1]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[var x : Short = 1]`
+- `unit/types/test_annotations_runtime.py::test_removed_type_names_are_syn107[var x : Single = 1]`
 
 ## TYP.arrays — Typed arrays (T[], T[][])
 
-Implementation: `instances.Array` · status: implemented · classification: **known defective**
-Known defects: D006
+Implementation: `instances.Array` · status: implemented · classification: **fully tested**
 
 - `conformance/test_approved_rules.py::test_r1_6_array_and_list_share_a_domain`
 - `end_to_end/test_programs.py::test_program[bubble_sort]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[const a = [1, 2]\na.delete(0)-MOD001]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[const a = [1, 2]\na.drop(0, 1)-MOD001]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a : Long[] = [1]\na[0] = 1.5-RUN118]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a : Integer[] = [1]\na[0] = 1.5-RUN118]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a = [1, 2, 3]\na.delete("x")-RUN021]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a = [1, 2, 3]\na.delete(5)-RUN110]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a = [1, 2, 3]\na.swap(1, 7)-RUN110]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var t : Tuple(2 : Long[]) = ([1], ["a"])-RUN118]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var t : Tuple(2 : Integer[]) = ([1], ["a"])-RUN118]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Bool[] = [true]\na[2] = true\na-[true, false, true]]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Char[] = ['a']\na[2] = 'b'\na[1] == cast(0, Char)-true]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Double[] = [1.0]\na[3] = 2.0\na-[1.0, 0.0, 0.0, 2.0]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Float[] = [1.5f]\na[0].type-"Float"]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Integer[] = [1i]\na[0] = 2i\na-[2]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Long[] = [1, 2, 3]\na.drop(0, 10)-[1, 2, 3]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Long[] = [1, 2, 3]\na.drop(2, 1)-[]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Short[] = [1b, 2b]\na-[1, 2]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Short[] = []\na.push(5b)\na[0].type-"Short"]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Float[] = [1.0]\na[3] = 2.0\na-[1.0, 0.0, 0.0, 2.0]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Float[] = [1.5]\na[0].type-"Float"]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Integer[] = [1, 2, 3]\na.drop(0, 10)-[1, 2, 3]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Integer[] = [1, 2, 3]\na.drop(2, 1)-[]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Integer[] = [1]\na[0] = 2\na-[2]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : Integer[] = []\na.push(5)\na[0].type-"Integer"]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a : String[] = ["x"]\na[2] = "y"\na-["x", "", "y"]]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var a = [1, 2, 3]\na.drop(-1, 2)-[]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var t : Tuple(Long[]) = ([1], [2])\nt[0].type-"Array"]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_narrow_literals_like_scalars[fn f(a : Short[]) { return a }\nf([1, 2])-[1, 2]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_narrow_literals_like_scalars[var a : Float[] = [1.5]\na-[1.5]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_narrow_literals_like_scalars[var a : Integer[] = []\na.push(2)\na-[2]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_narrow_literals_like_scalars[var a : Short[] = [1, 2]\na-[1, 2]]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_narrow_literals_like_scalars[var a : Short[] = [1b]\na[0] = 5\na-[5]]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[] = [1, "a"]-RUN118]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[] = [1]\na = ["hi"]-RUN118]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[] = [1]\na.push("a")-RUN118]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[] = [1]\na[0] = "a"-RUN118]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[] = [[1]]-RUN118]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[] = [none]-RUN115]`
-- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Long[][] = [1]-RUN118]`
-- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Long[] = [1, 2]\na-[1, 2]]`
-- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Long[] = [1]\na[3] = 9\na-[1, 0, 0, 9]]`
-- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Long[] = []\na.push(3)\na-[3]]`
-- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Long[][] = [[1], [2, 3]]\na[1][1]-3]`
-- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Long[][] = [[1], [2, 3]]\na[1][5] = 1\na-[[1], [2, 3, 0, 0, 0, 1]]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_behaviour[var t : Tuple(Integer[]) = ([1], [2])\nt[0].type-"Array"]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_accept_literals_like_scalars[fn f(a : Integer[]) { return a }\nf([1, 2])-[1, 2]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_accept_literals_like_scalars[var a : Float[] = [1.5]\na-[1.5]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_accept_literals_like_scalars[var a : Integer[] = [1, 2]\na-[1, 2]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_accept_literals_like_scalars[var a : Integer[] = [1]\na[0] = 5\na-[5]]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_arrays_accept_literals_like_scalars[var a : Integer[] = []\na.push(2)\na-[2]]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[] = [1, "a"]-RUN118]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[] = [1]\na = ["hi"]-RUN118]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[] = [1]\na.push("a")-RUN118]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[] = [1]\na[0] = "a"-RUN118]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[] = [[1]]-RUN118]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[] = [none]-RUN115]`
+- `unit/types/test_annotations_runtime.py::test_typed_array_violations[var a : Integer[][] = [1]-RUN118]`
+- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Integer[] = [1, 2]\na-[1, 2]]`
+- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Integer[] = [1]\na[3] = 9\na-[1, 0, 0, 9]]`
+- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Integer[] = []\na.push(3)\na-[3]]`
+- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Integer[][] = [[1], [2, 3]]\na[1][1]-3]`
+- `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : Integer[][] = [[1], [2, 3]]\na[1][5] = 1\na-[[1], [2, 3, 0, 0, 0, 1]]]`
 - `unit/types/test_annotations_runtime.py::test_typed_arrays[var a : String[] = ["x"]\na[0]-"x"]`
 
 ## TYP.tuples — Tuple type specs
@@ -1253,22 +1256,22 @@ Implementation: `instances.TupleTypeSpec` · status: implemented · classificati
 - `regression/test_fixed_defects.py::test_r006_huge_tuple_slot_count_overflow_error`
 - `regression/test_fixed_defects.py::test_r007_large_tuple_slot_count_allocated_gigabytes`
 - `unit/types/test_annotations_runtime.py::test_non_tuple_value_is_a_type_mismatch`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[fn f() -> Tuple(2 : Long) { return 1, 2 }\nf()-(1, 2)]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[fn f() -> Tuple(2 : Integer) { return 1, 2 }\nf()-(1, 2)]`
 - `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple = (1, "a", true)\nt-(1, "a", true)]`
 - `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple() = ()\nt-()]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(0 : Long) = ()\nt-()]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(2 : Long) = (1, 2)\nt-(1, 2)]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(2 : Long, String) = (1, 2, "a")\nt-(1, 2, "a")]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(2 : Tuple(2 : Long)) = ((1, 2), (3, 4))\nt-((1, 2), (3, 4))]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(Long) = (1, 2, 3)\nt-(1, 2, 3)]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(Long, String) = (1, "a")\nt-(1, "a")]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(0 : Integer) = ()\nt-()]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(2 : Integer) = (1, 2)\nt-(1, 2)]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(2 : Integer, String) = (1, 2, "a")\nt-(1, 2, "a")]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(2 : Tuple(2 : Integer)) = ((1, 2), (3, 4))\nt-((1, 2), (3, 4))]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(Integer) = (1, 2, 3)\nt-(1, 2, 3)]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_accept[var t : Tuple(Integer, String) = (1, "a")\nt-(1, "a")]`
 - `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple() = (1,)]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(2 : Long) = (1, 2, 3)]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(2 : Tuple(2 : Long)) = ((1, 2), (3,))]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(300000000 : Long) = ()]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(99999999999999999999 : Long) = ()]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(Long) = (1, "a")]`
-- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(Long, String) = (1, 2)]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(2 : Integer) = (1, 2, 3)]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(2 : Tuple(2 : Integer)) = ((1, 2), (3,))]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(300000000 : Integer) = ()]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(99999999999999999999 : Integer) = ()]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(Integer) = (1, "a")]`
+- `unit/types/test_annotations_runtime.py::test_tuple_specs_reject[var t : Tuple(Integer, String) = (1, 2)]`
 
 ## TYP.special — Empty, NaN, Inf, Bool, Char, String, Function
 
@@ -1294,56 +1297,54 @@ Implementation: `instances.convert_scalar, typesys.convert_numeric` · status: i
 
 - `conformance/test_approved_rules.py::test_r4_6_cast_keeps_wrapping`
 - `end_to_end/test_programs.py::test_program[error_handling]`
+- `regression/test_fixed_defects.py::test_r016_float_printed_like_an_integer[cast(5, Float)-5.0]`
+- `regression/test_fixed_defects.py::test_r016_float_printed_like_an_integer[var x : Float\nx-0.0]`
 - `regression/test_fixed_defects.py::test_r024_float_overflow_silently_became_inf[1e999]`
-- `regression/test_fixed_defects.py::test_r024_float_overflow_silently_became_inf[cast(1e300, Float)]`
+- `regression/test_fixed_defects.py::test_r024_float_overflow_silently_became_inf[cast("1e999", Float)]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversion_errors['a' * 3-RUN099]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversion_errors[cast("ab", Char)-RUN137]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast("a", Char)-'a']`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast('a', String)-"a"]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(1.5, Bool)-true]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(65, Char)-'A']`
-- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(inf, Double)-inf]`
-- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(nan, Double)-nan]`
+- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(inf, Float)-inf]`
+- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(nan, Float)-nan]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(nan, Float).type-"Float"]`
-- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(true, Double)-1.0]`
+- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(true, Float)-1.0]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[var c : Char = 'a'\nc + 'b'-"ab"]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(" 12 ", Long)-12]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast("1.5", Double)-1.5]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast("12", Long)-12]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast("inf", Double)-inf]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast('a', Long)-97]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(-3.9, Long)--3]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(" 12 ", Integer)-12]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast("1.5", Float)-1.5]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast("12", Integer)-12]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast("inf", Float)-inf]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast('a', Integer)-97]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(-3.9, Integer)--3]`
 - `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(0, Bool)-false]`
 - `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(1, Bool)-true]`
 - `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(1, String)-"1"]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(1.5, Short)-1]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(1000, Short)--24]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(16777217, Float)-16777216.0]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(3, Double)-3.0]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(16777217, Float)-16777217.0]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(1e300, Float)-1e+300]`
 - `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(3, Float)-3.0]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(3.9, Long)-3]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(3.9, Integer)-3]`
 - `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(97, Char)-'a']`
 - `unit/types/test_annotations_runtime.py::test_cast_conversions[cast([1, 2], String)-"[1, 2]"]`
-- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(true, Long)-1]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("", Long)-RUN136]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("1e5", Long)-RUN136]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("1e999", Double)-MTH001]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("99999999999999999999", Long)-RUN136]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("abc", Long)-RUN136]`
+- `unit/types/test_annotations_runtime.py::test_cast_conversions[cast(true, Integer)-1]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("", Integer)-RUN136]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("1e5", Integer)-RUN136]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("1e999", Float)-MTH001]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("99999999999999999999", Integer)-RUN136]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast("abc", Integer)-RUN136]`
 - `unit/types/test_annotations_runtime.py::test_cast_failures[cast(-1, Char)-RUN137]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(1e300, Float)-MTH001]`
 - `unit/types/test_annotations_runtime.py::test_cast_failures[cast(99999999999, Char)-RUN137]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast([1], Long)-RUN137]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(inf, Long)-RUN137]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(nan, Long)-RUN137]`
-- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(none, Long)-RUN137]`
-- `unit/types/test_typesys.py::test_convert_numeric[-3.9-float-Long--3]`
-- `unit/types/test_typesys.py::test_convert_numeric[-inf-float-Short--128]`
-- `unit/types/test_typesys.py::test_convert_numeric[1000-int-Short--24]`
-- `unit/types/test_typesys.py::test_convert_numeric[16777217-int-Float-16777216.0]`
-- `unit/types/test_typesys.py::test_convert_numeric[3.9-float-Long-3]`
-- `unit/types/test_typesys.py::test_convert_numeric[5-int-Double-5.0]`
-- `unit/types/test_typesys.py::test_convert_numeric[inf-float-Short-127]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast([1], Integer)-RUN137]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(inf, Integer)-RUN137]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(nan, Integer)-RUN137]`
+- `unit/types/test_annotations_runtime.py::test_cast_failures[cast(none, Integer)-RUN137]`
+- `unit/types/test_typesys.py::test_convert_numeric[-3.9-float-Integer--3]`
+- `unit/types/test_typesys.py::test_convert_numeric[-inf-float-Integer--9223372036854775808]`
+- `unit/types/test_typesys.py::test_convert_numeric[16777217-int-Float-16777217.0]`
+- `unit/types/test_typesys.py::test_convert_numeric[3.9-float-Integer-3]`
+- `unit/types/test_typesys.py::test_convert_numeric[5-int-Float-5.0]`
+- `unit/types/test_typesys.py::test_convert_numeric[inf-float-Integer-9223372036854775807]`
 - `unit/types/test_typesys.py::test_convert_numeric[nan-float-Integer-0]`
 
 ## SEM.scope — Scope rules (if leaks; loops/functions don't)
@@ -1384,7 +1385,7 @@ Implementation: `instances.EnvironmentVariable` · status: implemented · classi
 - `unit/semantic/test_semantics.py::test_name_errors[const c = 1\nconst c = 2-ASN001]`
 - `unit/semantic/test_semantics.py::test_name_errors[fn f() { }\nfn f() { }-ASN001]`
 - `unit/semantic/test_semantics.py::test_name_errors[fn f(a) { var a = 1 }\nf(1)-ASN001]`
-- `unit/semantic/test_semantics.py::test_name_errors[fn foo(foo : Long) { return foo }-SHD001]`
+- `unit/semantic/test_semantics.py::test_name_errors[fn foo(foo : Integer) { return foo }-SHD001]`
 - `unit/semantic/test_semantics.py::test_name_errors[struct P { var x = 0 }\nstruct P { var y = 0 }-ASN001]`
 - `unit/semantic/test_semantics.py::test_name_errors[var __writeln = 1-ASN001]`
 - `unit/semantic/test_semantics.py::test_name_errors[var a, a = 1-ASN001]`
@@ -1400,7 +1401,7 @@ Implementation: `instances.py` · status: implemented · classification: **fully
 
 - `end_to_end/test_programs.py::test_program[game_container]`
 - `unit/semantic/test_semantics.py::test_const_reads_and_copies[const k : Integer\nk-0]`
-- `unit/semantic/test_semantics.py::test_const_reads_and_copies[const x : Long = 3\nx * 2-6]`
+- `unit/semantic/test_semantics.py::test_const_reads_and_copies[const x : Integer = 3\nx * 2-6]`
 - `unit/semantic/test_semantics.py::test_const_reads_and_copies[const x = [1, 2]\nvar y = x\ny.push(3)\ny-[1, 2, 3]]`
 - `unit/semantic/test_semantics.py::test_const_reads_and_copies[const x = [[1]]\nvar y = x[0]\ny[0] = 9\nx-[[1]]]`
 - `unit/semantic/test_semantics.py::test_const_violations[const x = 1\nx = 2-MOD002]`
@@ -1410,7 +1411,7 @@ Implementation: `instances.py` · status: implemented · classification: **fully
 - `unit/semantic/test_semantics.py::test_const_violations[const x-SYN020]`
 - `unit/semantic/test_semantics.py::test_const_violations[container A { const v = 1 }\nA::v = 2-MOD002]`
 - `unit/semantic/test_semantics.py::test_const_violations[struct P { const k = 0 }\nvar p = P()\np.k = 1-MOD002]`
-- `unit/semantic/test_semantics.py::test_const_violations[struct S { var a : Long\nconst b : Long = 99 }\nvar s = S(b = 5)-MOD002]`
+- `unit/semantic/test_semantics.py::test_const_violations[struct S { var a : Integer\nconst b : Integer = 99 }\nvar s = S(b = 5)-MOD002]`
 
 ## SEM.functions — First-class functions, closures
 
@@ -1454,14 +1455,14 @@ Implementation: `parser.py, caller_macros.py` · status: implemented · classifi
 - `unit/runtime/test_pragmas_preprocessor.py::test_caller_macro_errors[__writeln(1)\n!pragma enforce-SYN069]`
 - `unit/runtime/test_variadic.py::test_enforce_mode_does_not_require_a_type_on_the_variadic`
 - `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\n!pragma enforce\n1-1]`
-- `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nfn f(a : Long) -> Long { return a + 1 }\nf(1)-2]`
-- `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nfor (var i : Long = 0; i < 2; i++) { }\n5-5]`
-- `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nvar x : Long = 1\nx-1]`
+- `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nfn f(a : Integer) -> Integer { return a + 1 }\nf(1)-2]`
+- `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nfor (var i : Integer = 0; i < 2; i++) { }\n5-5]`
+- `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[!pragma enforce\nvar x : Integer = 1\nx-1]`
 - `unit/semantic/test_semantics.py::test_enforce_accepts_annotated_code[var x = 1\nx-1]`
 - `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce everything-SYN079]`
 - `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nconst x = 1-SYN075]`
-- `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nfn f(a : Long) { return a }-SYN077]`
-- `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nfn f(a) -> Long { return a }-SYN076]`
+- `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nfn f(a : Integer) { return a }-SYN077]`
+- `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nfn f(a) -> Integer { return a }-SYN076]`
 - `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nfor (var i = 0; i < 1; i++) { }-SYN075]`
 - `unit/semantic/test_semantics.py::test_enforce_requires_annotations[!pragma enforce\nvar x = 1-SYN075]`
 
@@ -1488,19 +1489,16 @@ Implementation: `instances.NumericValue` · status: implemented · classificatio
 - `unit/runtime/test_arithmetic.py::test_integer_arithmetic[9223372036854775807 - 1-9223372036854775806]`
 - `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[(-9223372036854775807 - 1) - 1]`
 - `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[-(-9223372036854775807 - 1)]`
-- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[128b]`
 - `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[9223372036854775807 * 2]`
 - `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[9223372036854775807 + 1]`
 - `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[9223372036854775808]`
 - `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[99999999999999999999]`
-- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[var x : Integer = 2147483647\nx + 1i]`
-- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[var x : Short = -128\n-x]`
-- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[var x : Short = 127\nx + 1b]`
-- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[var x : Single = 32767\nx + 1s]`
+- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[var x : Integer = (-9223372036854775807 - 1)\n-x]`
+- `unit/runtime/test_arithmetic.py::test_integer_overflow_is_mth001[var x : Integer = 9223372036854775807\nx + 1]`
 - `unit/runtime/test_arithmetic.py::test_list_scalar_operations[-[1, -2]-[-1, 2]]`
 - `unit/runtime/test_arithmetic.py::test_list_scalar_operations[[1, 2] * 3-[3, 6]]`
 - `unit/runtime/test_arithmetic.py::test_list_times_list_is_run111`
-- `unit/runtime/test_arithmetic.py::test_mixed_width_promotes_before_checking`
+- `unit/runtime/test_arithmetic.py::test_mixed_integer_and_float_promotes_to_float`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099["a" - "b"]`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099['a' + 1]`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099[(1, 2) + (3,)]`
@@ -1514,38 +1512,33 @@ Implementation: `instances.NumericValue` · status: implemented · classificatio
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099[none + 1]`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099[true * 3]`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099[true + 1]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[1 + 1.5-Double]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[5 / 2-Double]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0f\na + 1.0f-Float]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0f\nvar b : Integer = 1\na + b-Float]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0f\nvar b : Long = 1\na + b-Double]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Short = 1\na + 1-Long]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Short = 1\nvar b : Integer = 2\na + b-Integer]`
-- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Short = 1\nvar b : Short = 2\na + b-Short]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[1 + 1.5-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[5 / 2-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0\na + 1.0-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Float = 1.0\nvar b : Integer = 1\na + b-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Integer = 1\nvar b : Float = 1.0\na + b-Float]`
+- `unit/types/test_annotations_runtime.py::test_result_types_follow_promotion[var a : Integer = 1\nvar b : Integer = 2\na + b-Integer]`
 
 ## RUN.float_arith — Float arithmetic and overflow
 
 Implementation: `instances.NumericValue` · status: implemented · classification: **fully tested**
 
 - `regression/test_fixed_defects.py::test_r024_float_overflow_silently_became_inf[1e999]`
-- `regression/test_fixed_defects.py::test_r024_float_overflow_silently_became_inf[cast(1e300, Float)]`
+- `regression/test_fixed_defects.py::test_r024_float_overflow_silently_became_inf[cast("1e999", Float)]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[-0.0--0.0]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[0.1 + 0.2-0.30000000000000004]`
-- `unit/runtime/test_arithmetic.py::test_float_arithmetic[0.1f + 0.2f-0.3]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[1 + 0.5-1.5]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[1.0 - 3.0--2.0]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[1.0 / 3.0 * 3.0-1.0]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[1.5 + 2.25-3.75]`
-- `unit/runtime/test_arithmetic.py::test_float_arithmetic[1.5f + 1.5f-3.0]`
+- `unit/runtime/test_arithmetic.py::test_float_arithmetic[16777217.0 + 0-16777217.0]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[1e308 * 1-1e+308]`
 - `unit/runtime/test_arithmetic.py::test_float_arithmetic[2.5 * 4-10.0]`
 - `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[-1e999]`
 - `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[1.7976931348623157e308 * 2]`
 - `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[1e308 + 1e308]`
-- `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[1e39f]`
 - `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[1e999]`
-- `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[var x : Double = 1e999]`
-- `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[var x : Float = 1e39]`
+- `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[var x : Float = 1e999]`
 - `unit/runtime/test_arithmetic.py::test_float_overflow_is_mth001[var x = 1e308 * 10]`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099["a" - "b"]`
 - `unit/runtime/test_arithmetic.py::test_unsupported_operand_types_are_run099['a' + 1]`
@@ -1667,14 +1660,14 @@ Implementation: `instances.Value._domain_mismatch` · status: implemented · cla
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[(1, 2) == (1, 2)-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[(1,) != (2,)-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[-inf < -1e308-true]`
-- `unit/runtime/test_comparisons_logic.py::test_comparisons[0.1f == 0.1-false]`
+- `unit/runtime/test_comparisons_logic.py::test_comparisons[0.1 + 0.2 == 0.3-false]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1 != 1-false]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1 < 2-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1 == 1-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1 == 1.0-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1 == true-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1 is 1-true]`
-- `unit/runtime/test_comparisons_logic.py::test_comparisons[1.0f == 1.0D-true]`
+- `unit/runtime/test_comparisons_logic.py::test_comparisons[1.0 == 1.0-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[1.5 > 1-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[2 <= 2-true]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[2 > true-true]`
@@ -1691,7 +1684,7 @@ Implementation: `instances.Value._domain_mismatch` · status: implemented · cla
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[nan < 5-false]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[nan == nan-false]`
 - `unit/runtime/test_comparisons_logic.py::test_comparisons[none == none-true]`
-- `unit/runtime/test_comparisons_logic.py::test_comparisons[var a : Long[] = [1]\na == [1]-true]`
+- `unit/runtime/test_comparisons_logic.py::test_comparisons[var a : Integer[] = [1]\na == [1]-true]`
 - `unit/runtime/test_comparisons_logic.py::test_structural_and_identity_equality[__writeln == __write-false]`
 - `unit/runtime/test_comparisons_logic.py::test_structural_and_identity_equality[__writeln == __writeln-true]`
 - `unit/runtime/test_comparisons_logic.py::test_structural_and_identity_equality[fn f() { }\nf == __writeln-false]`
@@ -1778,10 +1771,10 @@ Implementation: `instances.String/Char` · status: implemented · classification
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast('a', String)-"a"]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(1.5, Bool)-true]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(65, Char)-'A']`
-- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(inf, Double)-inf]`
-- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(nan, Double)-nan]`
+- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(inf, Float)-inf]`
+- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(nan, Float)-nan]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(nan, Float).type-"Float"]`
-- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(true, Double)-1.0]`
+- `unit/runtime/test_arrays_and_more.py::test_more_conversions[cast(true, Float)-1.0]`
 - `unit/runtime/test_arrays_and_more.py::test_more_conversions[var c : Char = 'a'\nc + 'b'-"ab"]`
 - `unit/runtime/test_collections_strings.py::test_string_errors["a" * -1-RUN107]`
 - `unit/runtime/test_collections_strings.py::test_string_errors["a" * 1000000000000-MTH001]`
@@ -1828,7 +1821,7 @@ Implementation: `instances.List, interpreter` · status: implemented · classifi
 - `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[1, [2, 3]]-[-1, [-2, -3]]]`
 - `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[-[inf, 2]-[-inf, -2]]`
 - `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[[1, 2] * ["a", "b"]-["a", "bb"]]`
-- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[var a : Double[] = [1.5, 2.0]\n(-a).type-"Array"]`
+- `regression/test_fixed_defects.py::test_r032_elementwise_ops_on_valid_elements_unchanged[var a : Float[] = [1.5, 2.0]\n(-a).type-"Array"]`
 - `stress/test_stress.py::test_auto_grow_to_the_limit`
 - `stress/test_stress.py::test_twenty_thousand_element_list`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_errors[[1, 2] * [1, 2, 3]-RUN111]`
@@ -1839,8 +1832,8 @@ Implementation: `instances.List, interpreter` · status: implemented · classifi
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[[1, 2] * [3, 4]-[3, 8]]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[[1, [2, 4]] / 2-[0.5, [1.0, 2.0]]]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[[4, 6] / 2-[2.0, 3.0]]`
-- `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[var a : Long[] = [4, 6]\na * 2-[8, 12]]`
-- `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[var a : Long[] = [4, 6]\na / 2-[2.0, 3.0]]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[var a : Integer[] = [4, 6]\na * 2-[8, 12]]`
+- `unit/runtime/test_arrays_and_more.py::test_elementwise_operations[var a : Integer[] = [4, 6]\na / 2-[2.0, 3.0]]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[-[1, "a"]-RUN003]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[-[1, [2, true]]-RUN003]`
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[1, "a"] / 2-RUN099]`
@@ -1848,11 +1841,11 @@ Implementation: `instances.List, interpreter` · status: implemented · classifi
 - `unit/runtime/test_arrays_and_more.py::test_elementwise_reports_unsupported_elements[[true] * 2-RUN099]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[const a = [1, 2]\na.delete(0)-MOD001]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[const a = [1, 2]\na.drop(0, 1)-MOD001]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a : Long[] = [1]\na[0] = 1.5-RUN118]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a : Integer[] = [1]\na[0] = 1.5-RUN118]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a = [1, 2, 3]\na.delete("x")-RUN021]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a = [1, 2, 3]\na.delete(5)-RUN110]`
 - `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var a = [1, 2, 3]\na.swap(1, 7)-RUN110]`
-- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var t : Tuple(2 : Long[]) = ([1], ["a"])-RUN118]`
+- `unit/runtime/test_arrays_and_more.py::test_typed_array_and_method_errors[var t : Tuple(2 : Integer[]) = ([1], ["a"])-RUN118]`
 - `unit/runtime/test_collections_strings.py::test_auto_grow_limit_is_exclusive_of_one_million_and_one`
 - `unit/runtime/test_collections_strings.py::test_list_errors[[1].foo-RUN010]`
 - `unit/runtime/test_collections_strings.py::test_list_errors[[1]["a"]-RUN021]`
@@ -1901,8 +1894,8 @@ Implementation: `instances.Tuple` · status: implemented · classification: **fu
 
 - `end_to_end/test_programs.py::test_program[tuples]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declarations[const a, b = 2\na * b-4]`
-- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Long = 5\na + b-10]`
-- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Long\na + b-0]`
+- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Integer = 5\na + b-10]`
+- `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b : Integer\na + b-0]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b = (1, "x")\nb-"x"]`
 - `unit/runtime/test_arrays_and_more.py::test_multi_declarations[var a, b, c = (1, 2, 3)\na + b + c-6]`
 - `unit/runtime/test_collections_strings.py::test_tuple_errors[(1, 2) * 2-RUN099]`
@@ -1929,9 +1922,8 @@ Implementation: `interpreter.visit_PropertyAccessNode` · status: implemented ·
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties["s".type-"String"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties['c'.type-"Char"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[(1, 2, 3).size-3]`
-- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[1.5f.type-"Float"]`
-- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[5.type-"Long"]`
-- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[5b.type-"Short"]`
+- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[(1.5).type-"Float"]`
+- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[5.type-"Integer"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[[1, 2].size-2]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[[1].type-"List"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[__writeln.type-"Function"]`
@@ -1939,9 +1931,9 @@ Implementation: `interpreter.visit_PropertyAccessNode` · status: implemented ·
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[inf.type-"Inf"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[nan.type-"NaN"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[none.type-"Empty"]`
-- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[struct Pt { var x : Long }\nPt.type-"StructDefinition"]`
+- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[struct Pt { var x : Integer }\nPt.type-"StructDefinition"]`
 - `unit/runtime/test_collections_strings.py::test_type_and_size_properties[true.type-"Bool"]`
-- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[var a : Long[] = [1]\na.type-"Array"]`
+- `unit/runtime/test_collections_strings.py::test_type_and_size_properties[var a : Integer[] = [1]\na.type-"Array"]`
 - `unit/runtime/test_collections_strings.py::test_unknown_property_is_run010['a'.x]`
 - `unit/runtime/test_collections_strings.py::test_unknown_property_is_run010[1.b]`
 - `unit/runtime/test_collections_strings.py::test_unknown_property_is_run010[__writeln.x]`
@@ -1955,7 +1947,7 @@ Implementation: `interpreter.visit_IncrementNode` · status: implemented · clas
 
 - `conformance/test_approved_rules.py::test_r4_4_increment_overflow`
 - `unit/runtime/test_collections_strings.py::test_increment[var i = 0\nwhile i < 5 { i++ }\ni-5]`
-- `unit/runtime/test_collections_strings.py::test_increment[var x : Short = 126\nx++\nx-127]`
+- `unit/runtime/test_collections_strings.py::test_increment[var x : Integer = 126\nx++\nx-127]`
 - `unit/runtime/test_collections_strings.py::test_increment[var x = 1\n++x\nx-2]`
 - `unit/runtime/test_collections_strings.py::test_increment[var x = 1\n--x\nx-0]`
 - `unit/runtime/test_collections_strings.py::test_increment[var x = 1\nx++\nx++\n++x\n--x\nx-3]`
@@ -1966,8 +1958,8 @@ Implementation: `interpreter.visit_IncrementNode` · status: implemented · clas
 - `unit/runtime/test_collections_strings.py::test_increment_errors[var l = [1]\nl++-RUN005]`
 - `unit/runtime/test_collections_strings.py::test_increment_errors[var n = none\nn++-RUN005]`
 - `unit/runtime/test_collections_strings.py::test_increment_errors[var s = "a"\ns++-RUN005]`
-- `unit/runtime/test_collections_strings.py::test_increment_errors[var x : Short = -128\nx---MTH001]`
-- `unit/runtime/test_collections_strings.py::test_increment_errors[var x : Short = 127\nx++-MTH001]`
+- `unit/runtime/test_collections_strings.py::test_increment_errors[var x : Integer = -9223372036854775807 - 1\nx---MTH001]`
+- `unit/runtime/test_collections_strings.py::test_increment_errors[var x : Integer = 9223372036854775807\nx++-MTH001]`
 - `unit/runtime/test_collections_strings.py::test_increment_errors[var x = 9223372036854775807\nx++-MTH001]`
 - `unit/runtime/test_collections_strings.py::test_increment_errors[y++-ASN003]`
 
@@ -1997,9 +1989,9 @@ Implementation: `interpreter.py` · status: implemented · classification: **ful
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[break-RUN024]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[continue-RUN025]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[fn f() { break }\nf()-RUN024]`
-- `unit/runtime/test_collections_strings.py::test_control_flow_errors[for (var i : Short = 0; i < 200; i++) { }-MTH001]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[for (var i = 0; 1 / 0; i++) { }-RUN100]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[for (var i = 0; i < 1; 1 / 0) { }-RUN100]`
+- `unit/runtime/test_collections_strings.py::test_control_flow_errors[for (var i = 9223372036854775806; i > 0; i++) { }-MTH001]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[if true { break }-RUN024]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[return 1-RUN008]`
 - `unit/runtime/test_collections_strings.py::test_control_flow_errors[while true { fn g() { break }\ng() }-RUN024]`
@@ -2019,28 +2011,28 @@ Implementation: `instances.Function` · status: implemented · classification: *
 - `stress/test_stress.py::test_recursion_up_to_the_call_limit`
 - `stress/test_stress.py::test_two_thousand_functions`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn even(n) { if n == 0 then return true\nreturn odd(n - 1) }\nfn odd(n) { if n == 0 then return false\nreturn even(n - 1) }\neven(10)-true]`
-- `unit/runtime/test_functions_structs.py::test_function_calls[fn f() -> Long { return 1 }\nf()-1]`
+- `unit/runtime/test_functions_structs.py::test_function_calls[fn f() -> Integer { return 1 }\nf()-1]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f() { return 1, 2 }\nf()-(1, 2)]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f() { return }\nf()-none]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f() { }\nf()-none]`
-- `unit/runtime/test_functions_structs.py::test_function_calls[fn f(a : Short) { return a }\nf(10)-10]`
+- `unit/runtime/test_functions_structs.py::test_function_calls[fn f(a : Integer) { return a }\nf(10)-10]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f(a = 1, b) { return b }\nf(b = 2)-2]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f(a, b = 10) { return a + b }\nf(1)-11]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f(a, b) { return a - b }\nf(5, 3)-2]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f(a, b) { return a - b }\nf(b = 3, a = 5)-2]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn f(n) { if n == 0 then return 0\nreturn f(n - 1) }\nf(499)-0]`
-- `unit/runtime/test_functions_structs.py::test_function_calls[fn f(x : Long[]) { x.push(1)\nreturn x }\nvar a = [0]\nf(a)-[0, 1]]`
+- `unit/runtime/test_functions_structs.py::test_function_calls[fn f(x : Integer[]) { x.push(1)\nreturn x }\nvar a = [0]\nf(a)-[0, 1]]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn fact(n) { if n <= 1 then return 1\nreturn n * fact(n - 1) }\nfact(20)-2432902008176640000]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[fn fib(n) { if n < 2 then return n\nreturn fib(n - 1) + fib(n - 2) }\nfib(15)-610]`
 - `unit/runtime/test_functions_structs.py::test_function_calls[function f(x) { return x * 2 }\nf(21)-42]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[1(2)-RUN152]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[__writeln(1)(2)-RUN152]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[__writeln(x = 1)-RUN142]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn base2() -> Long { return 1 }\nbase2 = 5-ASN005]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn f() -> Long { return }\nf()-RUN028]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn f() -> Long { }\nf()-RUN028]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn f() -> Long[] { return [1, "a"] }\nf()-RUN118]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a : Long) -> String { return a }\nf(1)-RUN123]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn base2() -> Integer { return 1 }\nbase2 = 5-ASN005]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn f() -> Integer { return }\nf()-RUN028]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn f() -> Integer { }\nf()-RUN028]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn f() -> Integer[] { return [1, "a"] }\nf()-RUN118]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a : Integer) -> String { return a }\nf(1)-RUN123]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a = f()) { return a }\nf()-RUN007]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a = g()) { return a }\nf()-ASN003]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a) { return a }\nf()-RUN122]`
@@ -2048,11 +2040,11 @@ Implementation: `instances.Function` · status: implemented · classification: *
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a) { return a }\nf(a = 1, a = 2)-RUN143]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a) { return a }\nf(b = 1)-RUN142]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(a, b) { return a }\nf(a = 1, 2)-RUN141]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn f(n : Double) { return n }\nf(10)-ASN005]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn f(n : Short) { return n }\nf(1000)-ASN005]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn f(n : Float) { return n }\nf(10)-ASN005]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn f(n : Integer) { return n }\nf(1.5)-ASN005]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(n) { return f(n) }\nf(1)-RUN007]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[fn f(x, y) { return x }\nf(10, x = 20)-RUN143]`
-- `unit/runtime/test_functions_structs.py::test_function_errors[fn g(x : Long) -> Long { if (x > 0) { return 1 } }-RUN028]`
+- `unit/runtime/test_functions_structs.py::test_function_errors[fn g(x : Integer) -> Integer { if (x > 0) { return 1 } }-RUN028]`
 - `unit/runtime/test_functions_structs.py::test_function_errors[var x = 1\nx(2)-RUN006]`
 - `unit/runtime/test_variadic.py::test_non_variadic_functions_still_reject_surplus_arguments[fn f() {}\nf(1)-RUN122]`
 - `unit/runtime/test_variadic.py::test_non_variadic_functions_still_reject_surplus_arguments[fn f(a) {}\nf(1, 2)-RUN122]`
@@ -2080,7 +2072,7 @@ Implementation: `instances.Function._bind_arguments, _build_variadic, interprete
 - `unit/runtime/test_variadic.py::test_spread_elements_are_copied_into_the_callee`
 - `unit/runtime/test_variadic.py::test_spread_errors[fn add(a, b) {}\nadd([1, 2, 3]...)-RUN122]`
 - `unit/runtime/test_variadic.py::test_spread_errors[fn f(a, xs...) {}\nf(a = 1, [2]...)-RUN141]`
-- `unit/runtime/test_variadic.py::test_spread_errors[fn f(ns... : Short) {}\nvar ls = [1, 2]\nf(ls...)-ASN005]`
+- `unit/runtime/test_variadic.py::test_spread_errors[fn f(ns... : Float) {}\nvar ls = [1, 2]\nf(ls...)-ASN005]`
 - `unit/runtime/test_variadic.py::test_spread_errors[fn f(xs...) {}\nf("abc"...)-RUN156]`
 - `unit/runtime/test_variadic.py::test_spread_errors[fn f(xs...) {}\nf(5...)-RUN156]`
 - `unit/runtime/test_variadic.py::test_spread_errors[var xs = [1]\nvar y = xs...-SYN034]`
@@ -2097,10 +2089,10 @@ Implementation: `instances.Function._bind_arguments, _build_variadic, interprete
 - `unit/runtime/test_variadic.py::test_typed_variadic_collects_into_a_typed_array[sum()-0]`
 - `unit/runtime/test_variadic.py::test_typed_variadic_collects_into_a_typed_array[sum(1, 2, 3)-6]`
 - `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(fs... : Function) { return fs.type }\nf(__writeln)-"List"]`
-- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Double) { return xs }\nf(1.5, 2.0)-[1.5, 2.0]]`
-- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Long) { return xs.type }\nf(1)-"Array"]`
-- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Long[]) { return xs }\nf([1], [2, 3])-[[1], [2, 3]]]`
-- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Short) { return xs[0].type }\nf(1, 2)-"Short"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Float) { return xs }\nf(1.5, 2.0)-[1.5, 2.0]]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Integer) { return xs.type }\nf(1)-"Array"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Integer) { return xs[0].type }\nf(1, 2)-"Integer"]`
+- `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : Integer[]) { return xs }\nf([1], [2, 3])-[[1], [2, 3]]]`
 - `unit/runtime/test_variadic.py::test_typed_variadic_element_rules[fn f(xs... : String) { return xs }\nf("a", "b")-["a", "b"]]`
 - `unit/runtime/test_variadic.py::test_untyped_variadic_can_be_reassigned_like_an_untyped_parameter`
 - `unit/runtime/test_variadic.py::test_untyped_variadic_collects_arguments_into_a_list[show()-[]]`
@@ -2111,11 +2103,11 @@ Implementation: `instances.Function._bind_arguments, _build_variadic, interprete
 - `unit/runtime/test_variadic.py::test_variadic_arguments_are_copies`
 - `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(a, xs...) {}\nf(1, a = 2)-RUN143]`
 - `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(a, xs...) {}\nf(a = 1, 2)-RUN141]`
-- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(n : Long, xs...) {}\nf()-RUN122]`
-- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Long) { xs = 5 }\nf(1)-ASN005]`
-- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Long) {}\nf(1, xs = 2)-RUN154]`
-- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Short) {}\nf(1, 100000)-ASN005]`
-- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Short) {}\nvar y = 5\nf(y)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(n : Integer, xs...) {}\nf()-RUN122]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Float) {}\nvar y = 5\nf(y)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Integer) { xs = 5 }\nf(1)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Integer) {}\nf(1, 2.5)-ASN005]`
+- `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : Integer) {}\nf(1, xs = 2)-RUN154]`
 - `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs... : String) {}\nf("a", 1)-ASN005]`
 - `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs...) {}\nf(xs = 1, 2)-RUN154]`
 - `unit/runtime/test_variadic.py::test_variadic_call_errors[fn f(xs...) {}\nf(xs = [1])-RUN154]`
@@ -2138,22 +2130,22 @@ Implementation: `instances.StructDefinition` · status: implemented · classific
 - `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S()\ns.l = x\nx[0] = 9\ns.l]`
 - `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S(l = x)\nx[0] = 9\ns.l]`
 - `regression/test_fixed_defects.py::test_r030_lists_stored_in_fields_aliased_the_source[var x = [1]\nstruct S { var l = [0] }\nvar s = S(x)\nx[0] = 9\ns.l]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x : Long = 0 }\nP(x = "a")-ASN005]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x : Long = 0 }\nvar p = P()\np.x = "a"-ASN005]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x : Integer = 0 }\nP(x = "a")-ASN005]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x : Integer = 0 }\nvar p = P()\np.x = "a"-ASN005]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nP()()-RUN152]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nP(1, 2)-RUN140]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nP(z = 1)-RUN144]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nP.x-RUN010]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\ncast(P(), Long)-RUN137]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\ncast(P(), Integer)-RUN137]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nvar p = P()\np.x.y = 1-RUN153]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nvar p = P()\np.z = 1-RUN097]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0 }\nvar p = P()\np.z-RUN097]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = 0\nvar x = 1 }\nP()-ASN001]`
 - `unit/runtime/test_functions_structs.py::test_struct_errors[struct P { var x = P() }\nP()-RUN007]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct Pt { var x : Long }\nPt().x = 5-MOD004]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct Pt { var x : Long }\nPt.x = 5-MOD003]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct S { var a : Long }\nS(a = 1, a = 2)-RUN143]`
-- `unit/runtime/test_functions_structs.py::test_struct_errors[struct S { var a : Long\nvar b : Long }\nS(a = 1, 2)-RUN141]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct Pt { var x : Integer }\nPt().x = 5-MOD004]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct Pt { var x : Integer }\nPt.x = 5-MOD003]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct S { var a : Integer }\nS(a = 1, a = 2)-RUN143]`
+- `unit/runtime/test_functions_structs.py::test_struct_errors[struct S { var a : Integer\nvar b : Integer }\nS(a = 1, 2)-RUN141]`
 - `unit/runtime/test_functions_structs.py::test_structs[fn f() { struct P { var x = 1 }\nreturn P() }\nf().x-1]`
 - `unit/runtime/test_functions_structs.py::test_structs[struct P { var x : Integer = 0 }\nvar p = P()\np.x = 5\np.x.type-"Integer"]`
 - `unit/runtime/test_functions_structs.py::test_structs[struct P { var x = 0 }\nP(5).x-5]`
@@ -2197,7 +2189,7 @@ Implementation: `interpreter.visit_ContainerDefNode` · status: implemented · c
 - `unit/runtime/test_functions_structs.py::test_containers[container A { fn m() { return self.v }\nvar v = 1 }\nA::m()-1]`
 - `unit/runtime/test_functions_structs.py::test_containers[container A { fn m(x = self.v) { return x }\nvar v = 5 }\nA::m()-5]`
 - `unit/runtime/test_functions_structs.py::test_containers[container A { struct S { var a = 1 } }\nA::S().a-1]`
-- `unit/runtime/test_functions_structs.py::test_containers[container A { var h : Double = 100.0\nfn hit(d : Double) { self.h = self.h - d } }\nA::hit(12.5)\nA::h-87.5]`
+- `unit/runtime/test_functions_structs.py::test_containers[container A { var h : Float = 100.0\nfn hit(d : Float) { self.h = self.h - d } }\nA::hit(12.5)\nA::h-87.5]`
 - `unit/runtime/test_functions_structs.py::test_containers[container A { var v = 1 }\nA::v = 2\nA::v-2]`
 - `unit/runtime/test_functions_structs.py::test_containers[container A { var v = 1 }\nA::v == A::v-true]`
 - `unit/runtime/test_functions_structs.py::test_containers[container A { var v = 1 }\nA::v-1]`
@@ -2308,6 +2300,7 @@ Implementation: `interpreter._load_module` · status: implemented · classificat
 - `integration/test_imports.py::test_using_requires_a_resolvable_path_at_parse_time`
 - `regression/test_fixed_defects.py::test_r010_diamond_imports_failed`
 - `regression/test_fixed_defects.py::test_r010_importing_a_module_twice_failed`
+- `unit/parser/test_conditional_compilation.py::test_defines_do_not_cross_using_but_command_line_defines_do`
 
 ## RUN.precision — !pragma precision
 
@@ -2342,7 +2335,7 @@ Implementation: `caller_macros.py` · status: implemented · classification: **f
 - `unit/runtime/test_pragmas_preprocessor.py::test_precision_values[!pragma precision 2\n1.0 / 3.0 * 3.0-1.0]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_precision_values[!pragma precision 2\nif (0.1 + 0.2 - 0.3) then 1 else 2-2]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_precision_values[!pragma precision 2\nvar x = 1.0 / 3.0\nx * 3-0.99]`
-- `unit/runtime/test_pragmas_preprocessor.py::test_precision_values[!pragma precision 3\nvar x : Float = 1.0f\nx / 3.0f-0.333]`
+- `unit/runtime/test_pragmas_preprocessor.py::test_precision_values[!pragma precision 3\nvar x : Float = 1.0\nx / 3.0-0.333]`
 - `unit/runtime/test_pragmas_preprocessor.py::test_precision_values[0.1 + 0.2 == 0.3-false]`
 
 ## RUN.limits — Call-depth and nesting guards (RUN007, RUN151)
@@ -2398,7 +2391,7 @@ Implementation: `builtins.py` · status: implemented · classification: **fully 
 - `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln()-\n]`
 - `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln(1.5, 'c', none)-1.5cnone\n]`
 - `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln(42)-42\n]`
-- `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln(5f)-5.0\n]`
+- `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln(5.0)-5.0\n]`
 - `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln([1, "a"])-[1, "a"]\n]`
 - `unit/builtins/test_builtins.py::test_write_and_writeln[__writeln(__writeln)-<builtin function __writeln>\n]`
 - `unit/builtins/test_builtins.py::test_write_and_writeln[fn f() { }\n__writeln(f)-<function f>\n]`
@@ -2437,7 +2430,7 @@ Implementation: `builtins.py` · status: implemented · classification: **fully 
 - `unit/builtins/test_builtins.py::test_read[__read()\n__read()-a\nb\n-"b"]`
 - `unit/builtins/test_builtins.py::test_read[__readln()--""]`
 - `unit/builtins/test_builtins.py::test_read[__readln()-line one\nline two\n-"line one"]`
-- `unit/builtins/test_builtins.py::test_read[cast(__readln(), Long) + 1-41\n-42]`
+- `unit/builtins/test_builtins.py::test_read[cast(__readln(), Integer) + 1-41\n-42]`
 - `unit/builtins/test_builtins.py::test_readln_non_string_prompt_is_rendered`
 - `unit/builtins/test_builtins.py::test_readln_prompt_is_written`
 
@@ -2447,219 +2440,123 @@ Implementation: `builtins.py` · status: implemented · classification: **fully 
 
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates["a"-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates["a"-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates["a"-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates["a"-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates["a"-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates['a'-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates['a'-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates['a'-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates['a'-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates['a'-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[(1,)-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[1.5-__is_String]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Bool]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Double]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Empty]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Float]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Long]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_Single]`
-- `unit/builtins/test_builtins.py::test_predicates[1.5f-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[5-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[5-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[5-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[5-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[5-__is_String]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Bool]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Double]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Empty]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Float]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Long]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_Single]`
-- `unit/builtins/test_builtins.py::test_predicates[5b-__is_String]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Bool]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Double]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Empty]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Float]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Long]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_Single]`
-- `unit/builtins/test_builtins.py::test_predicates[5i-__is_String]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Bool]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Double]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Empty]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Float]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Long]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_Single]`
-- `unit/builtins/test_builtins.py::test_predicates[5s-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[[1]-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[[1]-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[__writeln-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[inf-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[inf-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[inf-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[inf-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[inf-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[nan-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[nan-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[nan-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[nan-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[nan-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[none-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[none-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[none-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[none-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[none-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates[true-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates[true-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates[true-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates[true-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates[true-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[-__is_String]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Bool]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Char]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Double]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Empty]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Float]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Integer]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Long]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Numeric]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Short]`
-- `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_Single]`
 - `unit/builtins/test_builtins.py::test_predicates_take_exactly_one_argument[1, 2-__is_String]`
 
-## BI.to — __to_Long / __to_Double / __to_String
+## BI.to — __to_Integer / __to_Float / __to_String
 
 Implementation: `builtins.py` · status: implemented · classification: **fully tested**
 
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Double("abc")-RUN136]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Double()-RUN135]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Double([1])-RUN137]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long("")-RUN136]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long("1e400")-RUN136]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long("abc")-RUN136]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long()-RUN135]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long(1, 2)-RUN135]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long([1])-RUN137]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long(inf)-RUN137]`
-- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Long(nan)-RUN137]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Float("abc")-RUN136]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Float()-RUN135]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Float([1])-RUN137]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer("")-RUN136]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer("1e400")-RUN136]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer("abc")-RUN136]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer()-RUN135]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer(1, 2)-RUN135]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer([1])-RUN137]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer(inf)-RUN137]`
+- `unit/builtins/test_builtins.py::test_conversion_errors[__to_Integer(nan)-RUN137]`
 - `unit/builtins/test_builtins.py::test_conversion_errors[__to_String()-RUN135]`
 - `unit/builtins/test_builtins.py::test_conversions[!pragma precision 0\n__to_String(3.7)-"4"-String]`
 - `unit/builtins/test_builtins.py::test_conversions[!pragma precision 2\n__to_String(1.23456)-"1.23"-String]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Double("-infinity")--inf-Double]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Double("1.5")-1.5-Double]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Double("inf")-inf-Double]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Double("nan")-nan-Double]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Double(2)-2.0-Double]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Long("42")-42-Long]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Long('a')-97-Long]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Long(3.9)-3-Long]`
-- `unit/builtins/test_builtins.py::test_conversions[__to_Long(true)-1-Long]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Float("-infinity")--inf-Float]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Float("1.5")-1.5-Float]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Float("inf")-inf-Float]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Float("nan")-nan-Float]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Float(2)-2.0-Float]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Integer("42")-42-Integer]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Integer('a')-97-Integer]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Integer(3.9)-3-Integer]`
+- `unit/builtins/test_builtins.py::test_conversions[__to_Integer(true)-1-Integer]`
 - `unit/builtins/test_builtins.py::test_conversions[__to_String("s")-"s"-String]`
 - `unit/builtins/test_builtins.py::test_conversions[__to_String(42)-"42"-String]`
 - `unit/builtins/test_builtins.py::test_conversions[__to_String([1.234, 2])-"[1.234, 2]"-String]`
@@ -2708,6 +2605,8 @@ Implementation: `builtins.BuiltinFunction` · status: implemented · classificat
 
 Implementation: `Errors/error_catalog.py` · status: implemented · classification: **fully tested**
 
+- `regression/test_fixed_defects.py::test_r036_hint_placeholders_are_filled`
+- `regression/test_fixed_defects.py::test_r036_hints_printed_escaped_braces`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[ASN001]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[ASN002]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[ASN003]`
@@ -2895,7 +2794,6 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN080]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN081]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN082]`
-- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN083]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN084]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN085]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN086]`
@@ -2913,6 +2811,14 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN098]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN099]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN100]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN101]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN102]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN103]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN104]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN105]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN106]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN107]`
+- `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[SYN108]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[WRN001]`
 - `unit/diagnostics/test_errors.py::test_catalog_entry_is_complete[WRN002]`
 - `unit/diagnostics/test_errors.py::test_every_raised_code_is_in_the_catalog`
@@ -3103,7 +3009,6 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN080]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN081]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN082]`
-- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN083]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN084]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN085]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN086]`
@@ -3121,6 +3026,14 @@ Implementation: `Errors/error_catalog.py` · status: implemented · classificati
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN098]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN099]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[SYN100]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN101]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN102]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN103]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN104]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN105]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN106]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN107]`
+- `unit/diagnostics/test_errors.py::test_message_template_formats[SYN108]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[WRN001]`
 - `unit/diagnostics/test_errors.py::test_message_template_formats[WRN002]`
 - `unit/diagnostics/test_errors.py::test_missing_context_falls_back_to_raw_template`
@@ -3179,14 +3092,7 @@ Implementation: `StdLib/StdMath` · status: implemented · classification: **ful
 - `integration/test_stdlib.py::test_math_module_is_type_enforced`
 - `regression/test_fixed_defects.py::test_r013_stdlib_modules_did_not_load_or_misprinted`
 
-## STD.f90 — StdFortran/f90.bsharp (declarations only)
-
-Implementation: `StdLib/StdFortran` · status: implemented · classification: **partially tested**
-
-- `integration/test_stdlib.py::test_f90_module_loads_and_exports_nothing`
-- `regression/test_fixed_defects.py::test_r013_stdlib_modules_did_not_load_or_misprinted`
-
-## STD.empty_modules — istream/ostream/stdo, CPP_Core, StdNet (empty)
+## STD.empty_modules — istream/ostream/stdo, StdNet (empty)
 
 Implementation: `StdLib/` · status: not_implemented · classification: **not implemented**
 
@@ -3214,7 +3120,7 @@ Implementation: `bsharp.py:main/run_file` · status: implemented · classificati
 - `differential/test_execution_routes.py::test_routes_agree[[1] == 1]`
 - `differential/test_execution_routes.py::test_routes_agree[__format("{} {}", 1, 2)]`
 - `differential/test_execution_routes.py::test_routes_agree[__writeln(1, 2); __write("x"); 3]`
-- `differential/test_execution_routes.py::test_routes_agree[cast(3.9, Long)]`
+- `differential/test_execution_routes.py::test_routes_agree[cast(3.9, Integer)]`
 - `differential/test_execution_routes.py::test_routes_agree[container C { var v = 3 }; C::v * 2]`
 - `differential/test_execution_routes.py::test_routes_agree[fn f(n) { if n < 2 then return n; return f(n - 1) + f(n - 2) }; f(12)]`
 - `differential/test_execution_routes.py::test_routes_agree[fn f(n) { return f(n) }; f(1)]`
@@ -3258,6 +3164,14 @@ Implementation: `bsharp.py:main` · status: implemented · classification: **ful
 - `unit/cli/test_cli_inprocess.py::test_main_argument_errors[args1-Unknown option]`
 - `unit/cli/test_cli_inprocess.py::test_main_argument_errors[args2-Expected one file]`
 - `unit/cli/test_cli_inprocess.py::test_main_measure_and_help`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option[flags0-release\n]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option[flags1-debug\n]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option[flags2-debug\n]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option[flags3-debug\n]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option_errors[flags0-needs a name]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option_errors[flags1-Invalid define name]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option_errors[flags2-built-in name]`
+- `unit/parser/test_conditional_compilation.py::test_repl_with_command_line_define`
 
 ## CLI.errors — File errors, exit codes, stderr diagnostics
 
@@ -3289,6 +3203,9 @@ Implementation: `bsharp.py:run_file` · status: implemented · classification: *
 - `unit/cli/test_cli_inprocess.py::test_run_file_validation[directory]`
 - `unit/cli/test_cli_inprocess.py::test_run_file_validation[ext]`
 - `unit/cli/test_cli_inprocess.py::test_run_file_validation[missing]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option_errors[flags0-needs a name]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option_errors[flags1-Invalid define name]`
+- `unit/parser/test_conditional_compilation.py::test_cli_define_option_errors[flags2-built-in name]`
 
 ## CLI.repl — Interactive REPL
 
@@ -3309,7 +3226,7 @@ Implementation: `bsharp.py:run_repl` · status: implemented · classification: *
 - `differential/test_execution_routes.py::test_routes_agree[[1] == 1]`
 - `differential/test_execution_routes.py::test_routes_agree[__format("{} {}", 1, 2)]`
 - `differential/test_execution_routes.py::test_routes_agree[__writeln(1, 2); __write("x"); 3]`
-- `differential/test_execution_routes.py::test_routes_agree[cast(3.9, Long)]`
+- `differential/test_execution_routes.py::test_routes_agree[cast(3.9, Integer)]`
 - `differential/test_execution_routes.py::test_routes_agree[container C { var v = 3 }; C::v * 2]`
 - `differential/test_execution_routes.py::test_routes_agree[fn f(n) { if n < 2 then return n; return f(n - 1) + f(n - 2) }; f(12)]`
 - `differential/test_execution_routes.py::test_routes_agree[fn f(n) { return f(n) }; f(1)]`
@@ -3333,6 +3250,8 @@ Implementation: `bsharp.py:run_repl` · status: implemented · classification: *
 - `unit/cli/test_cli_inprocess.py::test_repl_deep_value_reports_instead_of_crashing`
 - `unit/cli/test_cli_inprocess.py::test_repl_eof_exits`
 - `unit/cli/test_cli_inprocess.py::test_repl_in_process`
+- `unit/parser/test_conditional_compilation.py::test_repl_keeps_defines_across_lines`
+- `unit/parser/test_conditional_compilation.py::test_repl_with_command_line_define`
 
 ## CLI.build — bsharp build (compilation command)
 

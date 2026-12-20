@@ -189,8 +189,8 @@ Single source of truth for both interpreter and (planned) LLVM backend:
 
 - `StdIO/` — I/O primitives
 - `StdMath/` — Real and complex math
-- `StdFortran/` — Fortran interop (planned)
-- `CPP_Core/` — C++ core (planned)
+- `StdNet/` — networking (placeholder)
+- `StdAlgorithm/`, `StdComplex/`, `StdFS/`, `StdGUI/`, `StdHTTP/`, `StdProcess/`, `StdRandom/`, `StdRegex/`, `StdString/`, `StdSystem/`, `StdThread/`, `StdTUI/` — planned (empty)
 
 ### 11. Alternative Backend (Planned)
 

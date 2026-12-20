@@ -53,12 +53,6 @@ def test_math_module_is_type_enforced():
     assert outcome.value_repr == '"Float"'
 
 
-@feature("STD.f90")
-def test_f90_module_loads_and_exports_nothing():
-    outcome = use("StdFortran/f90.bsharp", "1")
-    assert outcome.ok, outcome.describe()
-
-
 @feature("STD.empty_modules")
 @pytest.mark.parametrize(
     "rel", ["StdIO/istream.bsharp", "StdIO/ostream.bsharp", "StdIO/stdo.bsharp"]
@@ -70,6 +64,5 @@ def test_empty_modules_load_but_provide_nothing(rel):
 
 @feature("STD.empty_modules")
 def test_non_bsharp_stdlib_parts_are_placeholders():
-    assert (STD / "CPP_Core/CMakeLists.txt").read_text().strip() == ""
     net = (STD / "StdNet/stdnet.py").read_text()
     assert all(l.startswith("#") or not l.strip() for l in net.splitlines())

@@ -14,7 +14,7 @@ R0xx ids come from the 2026-12-17 review:
 import pytest
 
 from utilities.checks import expect_error, expect_stdout, expect_value
-from utilities.harness import REPO_ROOT, run, run_cli
+from utilities.harness import REPO_ROOT, parse, run, run_cli
 
 feature = pytest.mark.feature
 
@@ -147,11 +147,10 @@ def test_r012_function_annotation_rejected_builtins(src):
     expect_value(src, '"1"')
 
 
-@feature("STD.stdio", "STD.math", "STD.f90")
+@feature("STD.stdio", "STD.math")
 def test_r013_stdlib_modules_did_not_load_or_misprinted():
     std = REPO_ROOT / "StdLib"
     assert run(f'using "{std}/StdMath/math.bsharp"\nM_PIl').ok
-    assert run(f'using "{std}/StdFortran/f90.bsharp"\n1').ok
     # was: print([1, 2, 3]) wrote "123\n3" (print is variadic since 2026-12-19)
     expect_stdout(f'using "{std}/StdIO/stdi.bsharp"\nprint(1, 2, 3)', "123\n")
 
@@ -326,3 +325,23 @@ def test_r035_ifdef_crashed_the_parser(src, outcome):
         expect_error(src, outcome)
     else:
         expect_value(src, outcome)
+
+
+@feature("ERR.catalog")
+def test_r036_hints_printed_escaped_braces():
+    # Hints were never .format()ed: SYN026 showed "Close the try block with '}}'".
+    outcome = parse("try { 1")
+    assert outcome.error.error_code == "SYN026"
+    assert outcome.error.hint == "Close the try block with '}'"
+
+
+@feature("ERR.catalog")
+def test_r036_hint_placeholders_are_filled():
+    from B_Sharp.Errors.error_catalog import ERROR_CATALOG
+    from B_Sharp.Errors.errors import Error
+
+    outcome = run("var x : Double = 1.5")
+    assert outcome.error.hint.startswith("Use 'Float' instead")
+    for code in ERROR_CATALOG:
+        hint = Error(None, None, code).hint
+        assert "{{" not in hint and "}}" not in hint, code

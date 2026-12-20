@@ -109,8 +109,7 @@ FEATURES = [
     # ------------------------------------------------------ standard lib
     ("STD.stdio", "stdlib", "StdIO/stdi.bsharp print", "StdLib/StdIO"),
     ("STD.math", "stdlib", "StdMath/math.bsharp constants", "StdLib/StdMath"),
-    ("STD.f90", "stdlib", "StdFortran/f90.bsharp (declarations only)", "StdLib/StdFortran"),
-    ("STD.empty_modules", "stdlib", "istream/ostream/stdo, CPP_Core, StdNet (empty)", "StdLib/"),
+    ("STD.empty_modules", "stdlib", "istream/ostream/stdo, StdNet (empty)", "StdLib/"),
     # --------------------------------------------------------------- CLI
     ("CLI.run", "cli", "bsharp [run] <file>", "bsharp.py:main/run_file"),
     ("CLI.options", "cli", "-m/--measure, -h/--help, argument errors", "bsharp.py:main"),

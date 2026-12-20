@@ -1,6 +1,19 @@
 from typing import Any
 
 
+def _fill(template, context):
+    """Formats a catalog message or hint with its context.
+
+    Catalog texts escape literal braces (`'{{'`), so they must always go
+    through `.format()`; on a missing key the text is returned with the
+    escapes undone instead of raw.
+    """
+    try:
+        return template.format(**context)
+    except (KeyError, IndexError, ValueError):
+        return template.replace("{{", "{").replace("}}", "}")
+
+
 class Error:
     def __init__(self, pos_start, pos_end, error_code, context=None):
         self.pos_start = pos_start
@@ -13,15 +26,10 @@ class Error:
 
         error_info = ERROR_CATALOG.get(error_code, {})
         self.error_name = error_info.get("name", "Unknown Error")
-        self.hint = error_info.get("hint", "check the code at the indicated position")
+        self.hint = _fill(error_info.get("hint", "check the code at the indicated position"), self.context)
 
         # Format the message with context
-        try:
-            self.details = error_info.get("message", "An error occurred").format(
-                **self.context
-            )
-        except (KeyError, IndexError, ValueError):
-            self.details = error_info.get("message", "An error occurred")
+        self.details = _fill(error_info.get("message", "An error occurred"), self.context)
 
     def as_string(self):
         from B_Sharp.Errors.format import format
@@ -169,15 +177,10 @@ class Warning:
 
         warning_info = ERROR_CATALOG.get(warning_code, {})
         self.warning_name = warning_info.get("name", "Unknown Warning")
-        self.hint = warning_info.get("hint", "check the code at the indicated position")
+        self.hint = _fill(warning_info.get("hint", "check the code at the indicated position"), self.context)
 
         # Format the message with context
-        try:
-            self.details = warning_info.get("message", "A warning occurred").format(
-                **self.context
-            )
-        except (KeyError, IndexError, ValueError):
-            self.details = warning_info.get("message", "A warning occurred")
+        self.details = _fill(warning_info.get("message", "A warning occurred"), self.context)
 
     def as_string(self):
         from B_Sharp.Errors.format import format_warning

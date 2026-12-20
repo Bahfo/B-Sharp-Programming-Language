@@ -75,7 +75,7 @@ def test_removed_numeric_suffix_is_syn108(src):
 def test_removed_type_name_is_syn107(name, replacement):
     tokens, err = lex(f"var x : {name}")
     assert tokens == [] and err.error_code == "SYN107"
-    assert replacement in err.as_string()
+    assert f"Use '{replacement}' instead" in err.hint
 
 
 @feature("LEX.int", "LEX.ident")
